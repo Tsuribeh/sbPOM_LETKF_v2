@@ -18,7 +18,7 @@ CONTAINS
   ! Data Assimilation System | Main loop
   !-----------------------------------------------------------------------
 
-  SUBROUTINE das_main(fcst3d,fcst2d,anal3d,anal2d)
+  SUBROUTINE das_main(fcst3d,fcst2d,anal3d,anal2d, fcst2d_param, anal2d_param)
 
     !$USE OMP_LIB
     USE common_setting
@@ -33,7 +33,7 @@ CONTAINS
 
     REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d),fcst2dm_param(np2d)      !Forecast ensemble mean
     REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d),fcst2ds_param(np2d)     !Forecast ensemble spread
-    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d),dfx2d_param(nbv,np2d) !Forecast ensemble perturbation
+    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d),dxf2d_param(nbv,np2d) !Forecast ensemble perturbation
 
     REAL(r_size) anal3dm(nv3d),anal2dm(nv2d),anal2dm_param(np2d)     !Forecast ensemble mean
     REAL(r_size) anal3ds(nv3d),anal2ds(nv2d),anal2ds_param(np2d)     !Forecast ensemble spread
@@ -58,6 +58,7 @@ CONTAINS
     IF(nobs == 0)THEN
        anal3d(:,:,:,:)=fcst3d(:,:,:,:)
        anal2d(:,:,:)=fcst2d(:,:,:)
+       anal2d_param(:,:,:)=fcst2d_param(:,:,:)
        RETURN
     END IF
 
@@ -66,7 +67,15 @@ CONTAINS
     anal2d_param(:,:,:)=0.d0
 
     !---Main Analysis Loop
-    !$OMP PARALLEL DO PRIVATE(i,k,fcst2dm,fcst2ds,dxf2d,fcst3dm,fcst3ds,dxf3d,anal2dm,anal2ds,dxa2d,anal3dm,anal3ds,dxa3d,hdxf,rdiag,rloc,dep,nobsl,wvec,Wmat)
+    !$OMP PARALLEL DO &
+    !$OMP PRIVATE(i, k) &
+    !$OMP PRIVATE(fcst2dm, fcst2ds, dxf2d) &
+    !$OMP PRIVATE(fcst2dm_param, fcst2ds_param, dxf2d_param) &
+    !$OMP PRIVATE(fcst3dm, fcst3ds, dxf3d) &
+    !$OMP PRIVATE(anal2dm, anal2ds, dxa2d) &
+    !$OMP PRIVATE(anal2dm_param, anal2ds_param, dxa2d_param) &
+    !$OMP PRIVATE(anal3dm, anal3ds, dxa3d) &
+    !$OMP PRIVATE(hdxf, rdiag, rloc, dep, nobsl, wvec, Wmat)
     DO k=1,nlev
        DO i=1,nij1
 
