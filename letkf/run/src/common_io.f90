@@ -252,10 +252,13 @@ CONTAINS
        var2df(iv2d_z)="elb"
        var2df(iv2d_ubar)="uab"
        var2df(iv2d_vbar)="vab"
+       !var2df()
+
        var3df(iv3d_u)="ub"
        var3df(iv3d_v)="vb"
        var3df(iv3d_t)="tb"
        var3df(iv3d_s)="sb"
+
 
        var2da(:)=var2df(:)
        var3da(:)=var3df(:)
@@ -265,10 +268,13 @@ CONTAINS
        var2df(iv2d_z)="el_fcst"
        var2df(iv2d_ubar)="ua_fcst"
        var2df(iv2d_vbar)="va_fcst"
+       !var2df()
+       
        var3df(iv3d_u)="u_fcst"
        var3df(iv3d_v)="v_fcst"
        var3df(iv3d_t)="t_fcst"
        var3df(iv3d_s)="s_fcst"
+
 
        var2da(iv2d_z)="el_anal"
        var2da(iv2d_ubar)="ua_anal"

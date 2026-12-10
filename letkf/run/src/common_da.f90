@@ -31,13 +31,13 @@ CONTAINS
     INTEGER i,k
     INTEGER nobsl
 
-    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d)     !Forecast ensemble mean
-    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d)     !Forecast ensemble spread
-    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d) !Forecast ensemble perturbation
+    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d),fcst2dm_param(np2d)      !Forecast ensemble mean
+    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d),fcst2ds_param(np2d)     !Forecast ensemble spread
+    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d),dfx2d_param(nbv,np2d) !Forecast ensemble perturbation
 
-    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d)     !Forecast ensemble mean
-    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d)     !Forecast ensemble spread
-    REAL(r_size) dxa3d(nbv,nv3d),dxa2d(nbv,nv2d) !Forecast ensemble perturbation
+    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d),anal2dm_param(np2d)     !Forecast ensemble mean
+    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d),anal2ds_param(np2d)     !Forecast ensemble spread
+    REAL(r_size) dxa3d(nbv,nv3d),dxa2d(nbv,nv2d),dxa2d_param(nbv,np2d) !Forecast ensemble perturbation
     
     REAL(r_size),ALLOCATABLE :: hdxf(:,:) !dYf=H(dXf)
     REAL(r_size),ALLOCATABLE :: rdiag(:)  !Obs. error variance
@@ -48,10 +48,10 @@ CONTAINS
     REAL(r_size) Wmat(nbv,nbv) !Transform matrix W
 
     !---IN
-    REAL(r_size),INTENT(IN) :: fcst3d(nij1,nlev,nbv,nv3d),fcst2d(nij1,nbv,nv2d) !Ensemble forecast
+    REAL(r_size),INTENT(IN) :: fcst3d(nij1,nlev,nbv,nv3d),fcst2d(nij1,nbv,nv2d),fcst2d_param(nij1,nbv,np2d) !Ensemble forecast
     
     !---OUT
-    REAL(r_size),INTENT(OUT) :: anal3d(nij1,nlev,nbv,nv3d),anal2d(nij1,nbv,nv2d) !Ensemble analysis
+    REAL(r_size),INTENT(OUT) :: anal3d(nij1,nlev,nbv,nv3d),anal2d(nij1,nbv,nv2d),anal2d_param(nij1,nbv,np2d) !Ensemble analysis
 
     WRITE(file_unit,'(A,I8)') "Target observation numbers : NOBS=",nobs
 
@@ -63,6 +63,8 @@ CONTAINS
 
     anal3d(:,:,:,:)=0.d0
     anal2d(:,:,:)=0.d0
+    anal2d_param(:,:,:)=0.d0
+
     !---Main Analysis Loop
     !$OMP PARALLEL DO PRIVATE(i,k,fcst2dm,fcst2ds,dxf2d,fcst3dm,fcst3ds,dxf3d,anal2dm,anal2ds,dxa2d,anal3dm,anal3ds,dxa3d,hdxf,rdiag,rloc,dep,nobsl,wvec,Wmat)
     DO k=1,nlev
@@ -95,6 +97,11 @@ CONTAINS
              call Ensemble_Mean_Spread_Perturbation(nbv,nv2d,fcst2d(i,:,:),fcst2dm,fcst2ds,dxf2d)
              CALL Analysis_Ensemble(nbv,nv2d,fcst2dm,dxf2d,wvec,Wmat,anal2d(i,:,:))
              CALL Ensemble_Mean_Spread_Perturbation(nbv,nv2d,anal2d(i,:,:),anal2dm,anal2ds,dxa2d)
+
+            !---2D-parameter update 2026. 12 H.Tsuribe
+            call Ensemble_Mean_Spread_Perturbation(nbv,np2d,fcst2d_param(i,:,:),fcst2dm_param,fcst2ds_param,dxf2d_param)
+            CALL Analysis_Ensemble(nbv,np2d,fcst2dm_param,dxf2d_param,wvec,Wmat,anal2d_param(i,:,:))                      
+            CALL Ensemble_Mean_Spread_Perturbation(nbv,np2d,anal2d_param(i,:,:),anal2dm_param,anal2ds_param,dxa2d_param)       
           END IF
           
           !---RTPP
@@ -112,7 +119,16 @@ CONTAINS
                 CALL RTPS(nbv,nv2d,fcst2ds,anal2dm,anal2ds,dxa2d,anal2d(i,:,:))
              END IF
           END IF
-                    
+
+          !---RTPS for perturbed parameters 2026.12 H.Tsuribe
+          IF(0.d0 < ALPHA_RTPS_PARAM)THEN
+             !CALL RTPS_PARAM(nbv,np3d,fcst3ds_param,anal3dm_param,anal3ds_param,dxa3d_param,anal3d_param(i,k,:,:))
+             IF(k == nlev)THEN
+                CALL RTPS_PARAM(nbv,np2d,fcst2ds_param,anal2dm_param,anal2ds_param,dxa2d_param,anal2d_param(i,:,:))
+             END IF
+          END IF
+
+
        END DO !i
     END DO !k
     !$OMP END PARALLEL DO
@@ -496,6 +512,39 @@ SUBROUTINE RTPS(nbv,nvd,fcsts,analm,anals,dxa,anal)
   END DO
   
 END SUBROUTINE RTPS
+
+
+!2026.12 H.Tsuribe
+SUBROUTINE RTPS_PARAM(nbv,nvd,fcsts,analm,anals,dxa,anal)
+
+  USE common_setting,only :r_size, ALPHA_RTPS_PARAM
+  IMPLICIT NONE
+
+  !---Common
+  INTEGER ibv,ivd
+
+  REAL(r_size) rtps_factor
+
+  !---IN
+  INTEGER,INTENT(IN) :: nbv,nvd
+
+  REAL(r_size),INTENT(IN) :: fcsts(nvd)
+  REAL(r_size),INTENT(IN) :: analm(nvd),anals(nvd)
+  REAL(r_size),INTENT(IN) :: dxa(nbv,nvd)
+
+  !---INOUT
+  REAL(r_size),INTENT(INOUT) :: anal(nbv,nvd)
+
+  DO ivd=1,nvd
+
+     rtps_factor=ALPHA_RTPS_PARAM*fcsts(ivd)/anals(ivd)+(1.d0-ALPHA_RTPS_PARAM)
+
+     DO ibv=1,nbv
+        anal(ibv,ivd)=analm(ivd)+dxa(ibv,ivd)*rtps_factor
+     END DO
+  END DO
+
+END SUBROUTINE RTPS_PARAM
 
 !----------------------------------------------------------------
 ! Round off |

@@ -32,6 +32,7 @@ MODULE common_setting
   INTEGER,PARAMETER :: nlev=75   !depth
   INTEGER,PARAMETER :: nv3d=4    !u,v,t,s
   INTEGER,PARAMETER :: nv2d=3    !zeta,ubar,vbar
+  INTEGER,PARAMETER :: np2d=4    !perturbed parameter 2026.12 H.Tsuribe
   INTEGER,PARAMETER :: iv3d_u=1
   INTEGER,PARAMETER :: iv3d_v=2
   INTEGER,PARAMETER :: iv3d_t=3
@@ -39,6 +40,10 @@ MODULE common_setting
   INTEGER,PARAMETER :: iv2d_z=1
   INTEGER,PARAMETER :: iv2d_ubar=2
   INTEGER,PARAMETER :: iv2d_vbar=3
+  INTEGER,PARAMETER :: ip2d_alp2=1 !2026.12 H.Tsuribe
+  INTEGER,PARAMETER :: ip2d_horcon=2
+  INTEGER,PARAMETER :: ip2d_tprni=3
+  INTEGER,PARAMETER :: ip2d_umol=4 !2026.12 H.Tsuribe
   INTEGER,PARAMETER :: nij0=nlon*nlat
   INTEGER,PARAMETER :: nlevall=nlev*nv3d+nv2d
   INTEGER,PARAMETER :: ngpv=nij0*nlevall
@@ -65,6 +70,7 @@ MODULE common_setting
   !RTPP/RTPS
   REAL(r_size),PARAMETER :: ALPHA_RTPP=0.9d0
   REAL(r_size),PARAMETER :: ALPHA_RTPS=0.0d0
+  REAL(r_size),PARAMETER :: ALPHA_RTPS_PARAM=1.0d0 !for perturbed parameters. 2026.12 H. Tsuribe
 
   !---LPF
   !Number of Resampling 
@@ -134,9 +140,10 @@ MODULE common_setting
   ! FILE TYPE |
   !-------------------------------------------------------------------
 
-  INTEGER,SAVE :: file_type                         !1: restart/intermittent, 2: iau/IAU
-  CHARACTER(10),SAVE :: var2df(nv2d),var2da(nv2d)   !2D-variable name
-  CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)   !3D-variable name
+  INTEGER,SAVE :: file_type                          !1: restart/intermittent, 2: iau/IAU
+  CHARACTER(10),SAVE :: var2df(nv2d),var2da(nv2d)    !2D-variable name
+  CHARACTER(10),SAVE :: param2df(np2d),param2da(np2d)!2D-parameter name 2026.12 H.Tsuribe
+  CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)    !3D-variable name
   
   !-------------------------------------------------------------------
   ! Grid (Global)|
