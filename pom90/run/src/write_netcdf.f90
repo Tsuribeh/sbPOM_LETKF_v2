@@ -1980,10 +1980,26 @@ subroutine write_iau_netcdf
      call define_var_netcdf(ncid,ndim,dim,varid,"va_fcst","forecast vertical averaged v [v]","m/s")
      call define_var_netcdf(ncid,ndim,dim,varid,"va_anal","analysis vertical averaged v [v]","m/s")
 
-     call define_var_netcdf(ncid,ndim,dim,varid,"el_fcst", &
-          & "forecast surface elevation in external mode [el]","meter")
-     call define_var_netcdf(ncid,ndim,dim,varid,"el_anal", &
-          & "analysis surface elevation in external mode [el]","meter")
+     call define_var_netcdf(ncid,ndim,dim,varid,"alp2_fcst", &
+          & "forecast MYNN stability parameter alpha2 (l_b*N/q)","1")
+     call define_var_netcdf(ncid,ndim,dim,varid,"alp2_anal", &
+          & "analysis MYNN stability parameter alpha2 (l_b*N/q)","1")
+
+     call define_var_netcdf(ncid,ndim,dim,varid,"horcon_fcst", &
+          & "forecast Smagorinsky diffusivity coefficient","1")
+     call define_var_netcdf(ncid,ndim,dim,varid,"horcon_anal", &
+          & "analysis Smagorinsky diffusivity coefficient","1")
+
+     call define_var_netcdf(ncid,ndim,dim,varid,"tprni_fcst", &
+          & "forecast Inverse horizontal turbulent Prandtl number (ah/am)","1")
+     call define_var_netcdf(ncid,ndim,dim,varid,"tprni_anal", &
+          & "analysis Inverse horizontal turbulent Prandtl number (ah/am)","1")  
+
+     call define_var_netcdf(ncid,ndim,dim,varid,"umol_fcst", &
+          & "Background viscosity used in profq, proft, profu and profv","m^2/s")
+     call define_var_netcdf(ncid,ndim,dim,varid,"umol_anal", &
+          & "analysis Background viscosity used in profq, proft, profu and profv","m^2/s")
+
 
      deallocate(dim)
 
