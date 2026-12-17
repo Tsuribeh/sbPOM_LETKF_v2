@@ -33,6 +33,7 @@ MODULE common_setting
   INTEGER,PARAMETER :: nv3d=4    !u,v,t,s
   INTEGER,PARAMETER :: nv2d=3    !zeta,ubar,vbar
   INTEGER,PARAMETER :: np2d=4    !perturbed parameter 2026.12 H.Tsuribe
+  INTEGER,PARAMETER :: nv2d_all=nv2d + np2d
   INTEGER,PARAMETER :: iv3d_u=1
   INTEGER,PARAMETER :: iv3d_v=2
   INTEGER,PARAMETER :: iv3d_t=3
