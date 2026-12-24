@@ -142,8 +142,8 @@ MODULE common_setting
   !-------------------------------------------------------------------
 
   INTEGER,SAVE :: file_type                          !1: restart/intermittent, 2: iau/IAU
-  CHARACTER(10),SAVE :: var2df(nv2d),var2da(nv2d)    !2D-variable name
-  CHARACTER(10),SAVE :: param2df(np2d),param2da(np2d)!2D-parameter name 2026.12 H.Tsuribe
+  CHARACTER(10),SAVE :: var2df(nv2d_all),var2da(nv2d_all)    !2D-variable name
+  !CHARACTER(10),SAVE :: param2df(np2d),param2da(np2d)!2D-parameter name 2026.12 H.Tsuribe
   CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)    !3D-variable name
   
   !-------------------------------------------------------------------

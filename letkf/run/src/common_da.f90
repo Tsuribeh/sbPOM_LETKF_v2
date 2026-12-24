@@ -31,13 +31,13 @@ CONTAINS
     INTEGER i,k
     INTEGER nobsl
 
-    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d),fcst2dm_param(np2d)      !Forecast ensemble mean
-    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d),fcst2ds_param(np2d)     !Forecast ensemble spread
-    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d),dxf2d_param(nbv,np2d) !Forecast ensemble perturbation
+    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d_all)     !Forecast ensemble mean
+    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d_all)     !Forecast ensemble spread
+    REAL(r_size) dxf3d(nbv,nv3d),dxf2d(nbv,nv2d_all) !Forecast ensemble perturbation
 
-    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d),anal2dm_param(np2d)     !Forecast ensemble mean
-    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d),anal2ds_param(np2d)     !Forecast ensemble spread
-    REAL(r_size) dxa3d(nbv,nv3d),dxa2d(nbv,nv2d),dxa2d_param(nbv,np2d) !Forecast ensemble perturbation
+    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d_all)     !Forecast ensemble mean
+    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d_all)     !Forecast ensemble spread
+    REAL(r_size) dxa3d(nbv,nv3d),dxa2d(nbv,nv2d_all) !Forecast ensemble perturbation
     
     REAL(r_size),ALLOCATABLE :: hdxf(:,:) !dYf=H(dXf)
     REAL(r_size),ALLOCATABLE :: rdiag(:)  !Obs. error variance
@@ -48,32 +48,28 @@ CONTAINS
     REAL(r_size) Wmat(nbv,nbv) !Transform matrix W
 
     !---IN
-    REAL(r_size),INTENT(IN) :: fcst3d(nij1,nlev,nbv,nv3d),fcst2d(nij1,nbv,nv2d),fcst2d_param(nij1,nbv,np2d) !Ensemble forecast
+    REAL(r_size),INTENT(IN) :: fcst3d(nij1,nlev,nbv,nv3d),fcst2d(nij1,nbv,nv2d_all) !Ensemble forecast
     
     !---OUT
-    REAL(r_size),INTENT(OUT) :: anal3d(nij1,nlev,nbv,nv3d),anal2d(nij1,nbv,nv2d),anal2d_param(nij1,nbv,np2d) !Ensemble analysis
+    REAL(r_size),INTENT(OUT) :: anal3d(nij1,nlev,nbv,nv3d),anal2d(nij1,nbv,nv2d_all) !Ensemble analysis
 
     WRITE(file_unit,'(A,I8)') "Target observation numbers : NOBS=",nobs
 
     IF(nobs == 0)THEN
        anal3d(:,:,:,:)=fcst3d(:,:,:,:)
        anal2d(:,:,:)=fcst2d(:,:,:)
-       anal2d_param(:,:,:)=fcst2d_param(:,:,:)
        RETURN
     END IF
 
     anal3d(:,:,:,:)=0.d0
     anal2d(:,:,:)=0.d0
-    anal2d_param(:,:,:)=0.d0
 
     !---Main Analysis Loop
     !$OMP PARALLEL DO &
     !$OMP PRIVATE(i, k) &
     !$OMP PRIVATE(fcst2dm, fcst2ds, dxf2d) &
-    !$OMP PRIVATE(fcst2dm_param, fcst2ds_param, dxf2d_param) &
     !$OMP PRIVATE(fcst3dm, fcst3ds, dxf3d) &
     !$OMP PRIVATE(anal2dm, anal2ds, dxa2d) &
-    !$OMP PRIVATE(anal2dm_param, anal2ds_param, dxa2d_param) &
     !$OMP PRIVATE(anal3dm, anal3ds, dxa3d) &
     !$OMP PRIVATE(hdxf, rdiag, rloc, dep, nobsl, wvec, Wmat)
     DO k=1,nlev
@@ -103,21 +99,17 @@ CONTAINS
 
           !---2D-variable update
           IF(k == nlev)THEN
-             call Ensemble_Mean_Spread_Perturbation(nbv,nv2d,fcst2d(i,:,:),fcst2dm,fcst2ds,dxf2d)
-             CALL Analysis_Ensemble(nbv,nv2d,fcst2dm,dxf2d,wvec,Wmat,anal2d(i,:,:))
-             CALL Ensemble_Mean_Spread_Perturbation(nbv,nv2d,anal2d(i,:,:),anal2dm,anal2ds,dxa2d)
+             call Ensemble_Mean_Spread_Perturbation(nbv,nv2d_all,fcst2d(i,:,:),fcst2dm,fcst2ds,dxf2d)
+             CALL Analysis_Ensemble(nbv,nv2d_all,fcst2dm,dxf2d,wvec,Wmat,anal2d(i,:,:))
+             CALL Ensemble_Mean_Spread_Perturbation(nbv,nv2d_all,anal2d(i,:,:),anal2dm,anal2ds,dxa2d)
 
-            !---2D-parameter update 2026. 12 H.Tsuribe
-            call Ensemble_Mean_Spread_Perturbation(nbv,np2d,fcst2d_param(i,:,:),fcst2dm_param,fcst2ds_param,dxf2d_param)
-            CALL Analysis_Ensemble(nbv,np2d,fcst2dm_param,dxf2d_param,wvec,Wmat,anal2d_param(i,:,:))                      
-            CALL Ensemble_Mean_Spread_Perturbation(nbv,np2d,anal2d_param(i,:,:),anal2dm_param,anal2ds_param,dxa2d_param)       
           END IF
           
           !---RTPP
           IF(0.d0 < ALPHA_RTPP)THEN
              CALL RTPP(nbv,nv3d,dxf3d,dxa3d,anal3dm,anal3d(i,k,:,:))             
              IF(k == nlev)THEN
-                CALL RTPP(nbv,nv2d,dxf2d,dxa2d,anal2dm,anal2d(i,:,:))
+                CALL RTPP(nbv,nv2d,dxf2d(:,1:nv2d),dxa2d(:, 1:nv2d),anal2dm(1:nv2d),anal2d(i,:,1:nv2d))
              END IF
           END IF
 
@@ -125,15 +117,16 @@ CONTAINS
           IF(0.d0 < ALPHA_RTPS)THEN
              CALL RTPS(nbv,nv3d,fcst3ds,anal3dm,anal3ds,dxa3d,anal3d(i,k,:,:))
              IF(k == nlev)THEN
-                CALL RTPS(nbv,nv2d,fcst2ds,anal2dm,anal2ds,dxa2d,anal2d(i,:,:))
+                CALL RTPS(nbv,nv2d,fcst2ds(:,:,1:nv2d),anal2dm(1:nv2d),anal2ds(1:nv2d),dxa2d(:, 1:nv2d),anal2d(i,:,1:nv2d))
              END IF
           END IF
 
           !---RTPS for perturbed parameters 2026.12 H.Tsuribe
           IF(0.d0 < ALPHA_RTPS_PARAM)THEN
-             !CALL RTPS_PARAM(nbv,np3d,fcst3ds_param,anal3dm_param,anal3ds_param,dxa3d_param,anal3d_param(i,k,:,:))
              IF(k == nlev)THEN
-                CALL RTPS_PARAM(nbv,np2d,fcst2ds_param,anal2dm_param,anal2ds_param,dxa2d_param,anal2d_param(i,:,:))
+                CALL
+                RTPS_PARAM(nbv,np2d,fcst2ds(nv2d+1:nv2d_all),anal2dm(nv2d+1:nv2d_all),anal2ds(nv2d+1:nv2d_all),dxa2d(:,
+                nv2d+1:nv2d_all),anal2d(i,:,nv2d+1:nv2d_all))
              END IF
           END IF
 
