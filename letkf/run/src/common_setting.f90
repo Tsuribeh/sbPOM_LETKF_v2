@@ -40,6 +40,8 @@ MODULE common_setting
   INTEGER,PARAMETER :: k_btm=nlev-1 !deepest valid layer (k=nlev: dummy)
   INTEGER,PARAMETER :: nv3d = 4     !u,v,t,s
   INTEGER,PARAMETER :: nv2d = 3     !zeta,ubar,vbar
+  INTEGER,PARAMETER :: np2d = 4     !alp2, horcon, tprni, umol
+  INTEGER,PARAMETER :: nv2d_all= nv2d + np2d
   INTEGER,PARAMETER :: iv3d_u = 1
   INTEGER,PARAMETER :: iv3d_v = 2
   INTEGER,PARAMETER :: iv3d_t = 3
@@ -47,6 +49,10 @@ MODULE common_setting
   INTEGER,PARAMETER :: iv2d_z = 1
   INTEGER,PARAMETER :: iv2d_ubar = 2
   INTEGER,PARAMETER :: iv2d_vbar = 3
+  INTEGER,PARAMETER :: ip2d_alp2 = 1
+  INTEGER,PARAMETER :: ip2d_horcon=2
+  INTEGER,PARAMETER :: ip2d_tprni= 3
+  INTEGER,PARAMETER :: ip2d_umol = 4
   INTEGER,PARAMETER :: igrid_type=1 !1: Uniform, 2: Non-uniform grid
   REAL(r_size),PARAMETER :: land = REAL(0.d0,r_size)
   LOGICAL,PARAMETER :: lqglobal = .true.
@@ -71,6 +77,7 @@ MODULE common_setting
   !RTPP/RTPS
   REAL(r_size),PARAMETER :: ALPHA_RTPP = REAL( 0.9d0, r_size)
   REAL(r_size),PARAMETER :: ALPHA_RTPS = REAL( 0.0d0, r_size)
+  REAL(r_size),PARAMETER :: ALPHA_RTPS_PARAM = REAL(1.0d0, r_size)
 
   !---LPF
   !Number of Resampling 
@@ -155,7 +162,7 @@ MODULE common_setting
   !-------------------------------------------------------------------
 
   INTEGER,SAVE :: file_type                         !1: restart/intermittent, 2: iau/IAU
-  CHARACTER(10),SAVE :: var2df(nv2d),var2da(nv2d)   !2D-variable name
+  CHARACTER(10),SAVE :: var2df(nv2d_all),var2da(nv2d_all)   !2D-variable name
   CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)   !3D-variable name
   
   !-------------------------------------------------------------------

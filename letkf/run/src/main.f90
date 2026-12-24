@@ -79,7 +79,7 @@ PROGRAM letkf
   END IF
 
   IF(myrank == root &
-       & .and. (ALPHA_RTPP > REAL(0.d0,r_size) .and. ALPHA_RTPS > REAL(0.d0,r_size)))THEN
+       & .and. (ALPHA_RTPP > REAL(0.d0,r_size) .and. ALPHA_RTPS > REAL(0.d0,r_size) .and. ALPHA_RTPS_PARAM > REAL(0.d0,r_size)))THEN
      write(6,'(A)') "***Error: Positive both RTPP and RTPS parameters"
      CALL MPI_Abort(MPI_COMM_WORLD,1,ierr)
   END IF
@@ -87,7 +87,7 @@ PROGRAM letkf
   CALL set_common_pom
   CALL set_common_mpi_pom
 
-  ALLOCATE(ens3d(nij1,nlev,nmem,nv3d),ens2d(nij1,nmem,nv2d))
+  ALLOCATE(ens3d(nij1,nlev,nmem,nv3d),ens2d(nij1,nmem,nv2d_all))
 
   CALL TIMER("INITIAL SETTING")
 
@@ -95,7 +95,7 @@ PROGRAM letkf
   ! Observations and Ensemble forecasts in obs. space
   !-----------------------------------------------------------------------
 
-  CALL set_obs(ens3d,ens2d) !forecast
+  CALL set_obs(ens3d,ens2d(:,:,1:nv2d)) !forecast
 
   CALL TIMER("READ OBS and dYf")
 
@@ -103,8 +103,8 @@ PROGRAM letkf
   ! Forecast ensemble mean and spread
   !-----------------------------------------------------------------------
 
-  ALLOCATE(fcst3d_m(nij1,nlev,nv3d),fcst2d_m(nij1,nv2d))
-  ALLOCATE(fcst3d_s(nij1,nlev,nv3d),fcst2d_s(nij1,nv2d))
+  ALLOCATE(fcst3d_m(nij1,nlev,nv3d),fcst2d_m(nij1,nv2d_all))
+  ALLOCATE(fcst3d_s(nij1,nlev,nv3d),fcst2d_s(nij1,nv2d_all))
 
   call ensemble_mesp(ens3d,ens2d,fcst3d_m,fcst3d_s,fcst2d_m,fcst2d_s)
 

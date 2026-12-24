@@ -69,7 +69,7 @@ CONTAINS
     REAL(r_size),ALLOCATABLE :: tmperr(:)
     
     !---OUT
-    REAL(r_size),INTENT(OUT) :: fcst3d(nij1,nlev,nmem,nv3d),fcst2d(nij1,nmem,nv2d)
+    REAL(r_size),INTENT(OUT) :: fcst3d(nij1,nlev,nmem,nv3d),fcst2d(nij1,nmem,nv2d_all)
     
     !=====================================================================
     ! 1. Read all observations & QC (geometry only)

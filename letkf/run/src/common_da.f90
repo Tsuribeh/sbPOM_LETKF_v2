@@ -40,13 +40,13 @@ CONTAINS
     INTEGER,ALLOCATABLE      :: iobs_l(:) !Global obs. index of local obs. at level k [1:nobsl]
     REAL(r_size),ALLOCATABLE :: dist_l(:) !Horizontal distance of local obs.           [1:nobsl]
 
-    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d)       !Forecast ensemble mean
-    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d)       !Forecast ensemble spread
-    REAL(r_size) dxf3d(nmem,nv3d),dxf2d(nmem,nv2d) !Forecast ensemble perturbation
+    REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d_all)       !Forecast ensemble mean
+    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d)_all       !Forecast ensemble spread
+    REAL(r_size) dxf3d(nmem,nv3d),dxf2d(nmem,nv2d_all) !Forecast ensemble perturbation
 
-    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d)       !Analysis ensemble mean
-    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d)       !Analysis ensemble spread
-    REAL(r_size) dxa3d(nmem,nv3d),dxa2d(nmem,nv2d) !Analysis ensemble perturbation
+    REAL(r_size) anal3dm(nv3d),anal2dm(nv2d_all)       !Analysis ensemble mean
+    REAL(r_size) anal3ds(nv3d),anal2ds(nv2d_all)       !Analysis ensemble spread
+    REAL(r_size) dxa3d(nmem,nv3d),dxa2d(nmem,nv2d_all) !Analysis ensemble perturbation
 
     REAL(r_size),ALLOCATABLE :: hdxfl(:,:)         !dYf=H(dXf)
     REAL(r_size),ALLOCATABLE :: rdiag(:)           !Obs. error variance
@@ -57,7 +57,7 @@ CONTAINS
     REAL(r_size) Wmat(nmem,nmem) !Transform matrix W
 
     !---INOUT
-    REAL(r_size),INTENT(INOUT)  :: ens3d(nij1,nlev,nmem,nv3d),ens2d(nij1,nmem,nv2d) !Ensemble forecast => analysis
+    REAL(r_size),INTENT(INOUT)  :: ens3d(nij1,nlev,nmem,nv3d),ens2d(nij1,nmem,nv2d_all) !Ensemble forecast => analysis
 
     IF(nobs == 0)THEN
        RETURN
@@ -125,29 +125,38 @@ CONTAINS
 
           !---2D-variable update
           IF(k == k_sfc)THEN
-             call Ensemble_Mean_Spread_Perturbation(nmem,nv2d,ens2d(i,:,:),fcst2dm,fcst2ds,dxf2d)
-             CALL Analysis_Ensemble(nmem,nv2d,fcst2dm,dxf2d,wvec,Wmat,ens2d(i,:,:))
-             CALL Ensemble_Mean_Spread_Perturbation(nmem,nv2d,ens2d(i,:,:),anal2dm,anal2ds,dxa2d)
+             call Ensemble_Mean_Spread_Perturbation(nmem,nv2d_all,ens2d(i,:,:),fcst2dm,fcst2ds,dxf2d)
+             CALL Analysis_Ensemble(nmem,nv2d_all,fcst2dm,dxf2d,wvec,Wmat,ens2d(i,:,:))
+             CALL Ensemble_Mean_Spread_Perturbation(nmem,nv2d_all,ens2d(i,:,:),anal2dm,anal2ds,dxa2d)
           END IF
 
           !---RTPP
           IF(0.d0 < ALPHA_RTPP)THEN
              CALL RTPP(nmem,nv3d,dxf3d,dxa3d,anal3dm,ens3d(i,k,:,:))
              IF(k == k_sfc)THEN
-                CALL RTPP(nmem,nv2d,dxf2d,dxa2d,anal2dm,ens2d(i,:,:))
+                CALL RTPP(nmem,nv2d,dxf2d(:,1:nv2d),dxa2d(:,1:nv2d),anal2dm(1:nv2d),ens2d(i,:,1:nv2d), ALPHA_RTPP)
              END IF
           END IF
 
           !---RTPS
           IF(0.d0 < ALPHA_RTPS)THEN
-             CALL RTPS(nmem,nv3d,fcst3ds,anal3dm,anal3ds,dxa3d,ens3d(i,k,:,:))
+             CALL RTPS(nmem,nv3d,fcst3ds,anal3dm,anal3ds,dxa3d,ens3d(i,k,:,:), ALPHA_RTPS)
              IF(k == k_sfc)THEN
-                CALL RTPS(nmem,nv2d,fcst2ds,anal2dm,anal2ds,dxa2d,ens2d(i,:,:))
+                CALL RTPS(nmem,nv2d,fcst2ds(1:nv2d),anal2dm(1:nv2d),anal2ds(1:nv2d),dxa2d(:,1:nv2d),ens2d(i,:,1:nv2d), ALPHA_RTPS)
+             END IF
+          END IF
+
+          !---RTPS for parameter
+          IF(0.d0 < ALPHA_RTPS_PARAM)THEN
+             !CALL RTPS(nmem,nv3d,fcst3ds,anal3dm,anal3ds,dxa3d,ens3d(i,k,:,:))
+             IF(k == k_sfc)THEN                                                                              
+                CALL
+                RTPS_PARAM(nmem,np2d,fcst2ds(nv2d+1:nv2d_all),anal2dm(nv2d+1:nv2d_all),anal2ds(nv2d+1:nv2d_all),dxa2d(:,nv2d+1:nv2d_all),ens2d(i,:,nv2d+1:nv2d_all),ALPHA_RTPS_PARAM) 
              END IF
           END IF
 
           !---Mask
-          CALL APPLY_MASK(i,k,ens3d(i,k,:,:),ens2d(i,:,:))
+          CALL APPLY_MASK(i,k,ens3d(i,k,:,:),ens2d(i,:,1:nv2d))
 
        END DO !k
 
@@ -658,9 +667,9 @@ CONTAINS
   ! RTPP (Zhang et al. 2004; Kotsuki et al. 2017)|
   !----------------------------------------------------------------
 
-  SUBROUTINE RTPP(nmem,nvd,dxf,dxa,analm,anal)
+  SUBROUTINE RTPP(nmem,nvd,dxf,dxa,analm,anal, ALPHA_RTPP)
 
-    USE common_setting,only :r_size, ALPHA_RTPP
+    USE common_setting,only :r_size
     IMPLICIT NONE
 
     !---Common
@@ -671,6 +680,7 @@ CONTAINS
 
     REAL(r_size),INTENT(IN) :: dxf(nmem,nvd),dxa(nmem,nvd)
     REAL(r_size),INTENT(IN) :: analm(nvd)
+    REAL(r_size),INTENT(IN) :: ALPHA_RTPP
 
     !---INOUT
     REAL(r_size),INTENT(INOUT) :: anal(nmem,nvd)
@@ -687,9 +697,9 @@ CONTAINS
   ! RTPS (Whitaker and Hamill 2012; Kotsuki et al. 2017)|
   !----------------------------------------------------------------
 
-  SUBROUTINE RTPS(nmem,nvd,fcsts,analm,anals,dxa,anal)
+  SUBROUTINE RTPS(nmem,nvd,fcsts,analm,anals,dxa,anal, ALPHA_RTPS)
 
-    USE common_setting,only :r_size, ALPHA_RTPS
+    USE common_setting,only :r_size
     IMPLICIT NONE
 
     !---Common
@@ -703,6 +713,7 @@ CONTAINS
     REAL(r_size),INTENT(IN) :: fcsts(nvd)  
     REAL(r_size),INTENT(IN) :: analm(nvd),anals(nvd)  
     REAL(r_size),INTENT(IN) :: dxa(nmem,nvd)
+    REAL(r_size),INTENT(IN) :: ALPHA_RTPS
 
     !---INOUT
     REAL(r_size),INTENT(INOUT) :: anal(nmem,nvd)
