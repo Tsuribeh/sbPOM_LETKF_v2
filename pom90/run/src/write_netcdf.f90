@@ -2061,7 +2061,12 @@ subroutine write_iau_netcdf
      call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"va_fcst",real(va_ave))
      
      call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"el_fcst",real(el_ave))
-     
+
+     call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"alp2_fcst",real(alp2))
+     call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"horcon_fcst",real(horcon))
+     call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"tprni_fcst",real(tprni))
+     call write_pnetcdf_var2d_time_sngl(ncid,im,jm,nprint,"umol_fcst",real(umol))
+
   else
      
      call merge2d(glb2d,ua_ave)
@@ -2075,7 +2080,19 @@ subroutine write_iau_netcdf
      call merge2d(glb2d,el_ave)
      if(my_task == master_task) &
           & call write_netcdf_var2d_time_sngl(ncid,im_global,jm_global,nprint,"el_fcst",real(glb2d))
-          
+ 
+      call merge2d(glb2d,alp2)
+     if(my_task == master_task) &
+          & call write_netcdf_var2d_time_sngl(ncid,im_global,jm_global,nprint,"alp2_fcst",real(glb2d))
+      call merge2d(glb2d,horcon)
+     if(my_task == master_task) &
+          & call write_netcdf_var2d_time_sngl(ncid,im_global,jm_global,nprint,"horcon_fcst",real(glb2d))
+      call merge2d(glb2d,tprni)
+     if(my_task == master_task) &
+          & call write_netcdf_var2d_time_sngl(ncid,im_global,jm_global,nprint,"tprni_fcst",real(glb2d))
+      call merge2d(glb2d,umol)
+     if(my_task == master_task) &
+          & call write_netcdf_var2d_time_sngl(ncid,im_global,jm_global,nprint,"umol_fcst",real(glb2d))
   end if
   
   !3D

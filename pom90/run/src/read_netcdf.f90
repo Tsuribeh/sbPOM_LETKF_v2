@@ -1181,6 +1181,11 @@ subroutine read_iau_netcdf
   real(kind = r_dble) u_fcst(im,jm,kb),u_anal(im,jm,kb)
   real(kind = r_dble) v_fcst(im,jm,kb),v_anal(im,jm,kb)
 
+  real(kind = r_dble) alp2_fcst(im,jm), alp2_anal(im,jm)
+  real(kind = r_dble) horcon_fcst(im,jm), horcon_anal(im,jm)
+  real(kind = r_dble) tprni_fcst(im,jm), tprni_anal(im,jm)
+  real(kind = r_dble) umol_fcst(im,jm), umol_anal(im,jm)
+
   if(.not. lpnetcdf) &
        & allocate(glb2d(im_global,jm_global),glb3d(im_global,jm_global,kb))
   
@@ -1218,7 +1223,23 @@ subroutine read_iau_netcdf
 
      call read_pnetcdf_var_sngl(ncid,im,jm,1,'el_anal',loc2d)
      el_anal(:,:)=loc2d(:,:)
-     
+
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'alp2_anal',loc2d)
+     alp2_anal(:,:)=loc2d(:,:) 
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'alp2_fcst',loc2d)
+     alp2_fcst(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'horcon_anal',loc2d)
+     horcon_anal(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'horcon_fcst',loc2d)
+     horcon_fcst(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'tprni_anal',loc2d)
+     tprni_anal(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'tprni_fcst',loc2d)
+     tprni_fcst(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'umol_anal',loc2d)
+     umol_anal(:,:)=loc2d(:,:)
+     call read_pnetcdf_var_sngl(ncid,im,jm,1,'umol_fcst',loc2d)
+     umol_fcst(:,:)=loc2d(:,:)
   else
      
      call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'ua_fcst',glb2d)
@@ -1239,6 +1260,25 @@ subroutine read_iau_netcdf
      call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'el_anal',glb2d)
      call scatter2d(el_anal,dble(glb2d))
      
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'alp2_fcst',glb2d)
+     call scatter2d(alp2_fcst,dble(glb2d))
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'alp2_anal',glb2d)
+     call scatter2d(alp2_anal,dble(glb2d))
+
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'horcon_fcst',glb2d)
+     call scatter2d(horcon_fcst,dble(glb2d))
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'horcon_anal',glb2d)
+     call scatter2d(horcon_anal,dble(glb2d))
+
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'tprni_fcst',glb2d)
+     call scatter2d(tprni_fcst,dble(glb2d))
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'tprni_anal',glb2d)
+     call scatter2d(tprni_anal,dble(glb2d))
+
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'umol_fcst',glb2d)
+     call scatter2d(umol_fcst,dble(glb2d))
+     call read_netcdf_var_sngl(ncid,im_global,jm_global,1,'umol_anal',glb2d)
+     call scatter2d(umol_anal,dble(glb2d))
   end if
 
   !3d
