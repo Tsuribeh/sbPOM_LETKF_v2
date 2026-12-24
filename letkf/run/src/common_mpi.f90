@@ -290,11 +290,11 @@ CONTAINS
     !---IN
     INTEGER,INTENT(IN) :: ib
     REAL(r_size),INTENT(IN) :: v3dg(nlon,nlat,nlev,nv3d) !Global data (owner only)
-    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d)
+    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d_all)
 
     !---INOUT
     REAL(r_size),INTENT(INOUT) :: v3d(nij1,nlev,nmem,nv3d) !Local data
-    REAL(r_size),INTENT(INOUT) :: v2d(nij1,nmem,nv2d)
+    REAL(r_size),INTENT(INOUT) :: v2d(nij1,nmem,nv2d_all)
 
     !=====================================================================
     ! (1) Owner and number of members in block ib
@@ -306,7 +306,7 @@ CONTAINS
     nmem_blk    = MIN(nmem-imem_offset,nprocs)
 
     nsize3d = nij1max*nlev
-    nsize2d = nij1max*nv2d
+    nsize2d = nij1max*nv2d_all
 
     !=====================================================================
     ! (2) Send/Recv count and displacement (per element; multiplied by nsize)
@@ -442,15 +442,15 @@ CONTAINS
 
     !---IN
     INTEGER,INTENT(IN) :: i,ntask
-    REAL(r_size),INTENT(IN) :: v3da(nij1,nlev,nmem,nv3d),v2da(nij1,nmem,nv2d) !Analysis ensemble
-    REAL(r_size),INTENT(IN) :: v3dam(nij1,nlev,nv3d),v2dam(nij1,nv2d)         !Analysis mean
-    REAL(r_size),INTENT(IN) :: v3das(nij1,nlev,nv3d),v2das(nij1,nv2d)         !Analysis spread
-    REAL(r_size),INTENT(IN) :: v3dfm(nij1,nlev,nv3d),v2dfm(nij1,nv2d)         !Forecast mean
-    REAL(r_size),INTENT(IN) :: v3dfs(nij1,nlev,nv3d),v2dfs(nij1,nv2d)         !Forecast spread
+    REAL(r_size),INTENT(IN) :: v3da(nij1,nlev,nmem,nv3d),v2da(nij1,nmem,nv2d_all) !Analysis ensemble
+    REAL(r_size),INTENT(IN) :: v3dam(nij1,nlev,nv3d),v2dam(nij1,nv2d_all)         !Analysis mean
+    REAL(r_size),INTENT(IN) :: v3das(nij1,nlev,nv3d),v2das(nij1,nv2d_all)         !Analysis spread
+    REAL(r_size),INTENT(IN) :: v3dfm(nij1,nlev,nv3d),v2dfm(nij1,nv2d_all)         !Forecast mean
+    REAL(r_size),INTENT(IN) :: v3dfs(nij1,nlev,nv3d),v2dfs(nij1,nv2d_all)         !Forecast spread
 
     !---INOUT (updated on owner only)
     REAL(r_sngl),INTENT(INOUT) :: v3dg(nlon,nlat,nlev,nv3d)
-    REAL(r_sngl),INTENT(INOUT) :: v2dg(nlon,nlat,nv2d)
+    REAL(r_sngl),INTENT(INOUT) :: v2dg(nlon,nlat,nv2d_all)
 
     !=====================================================================
     ! (1) Owner and number of tasks in block i
@@ -462,7 +462,7 @@ CONTAINS
     ntask_blk    = MIN(ntask-itask_offset,nprocs)
 
     nsize3d = nij1max*nlev
-    nsize2d = nij1max*nv2d
+    nsize2d = nij1max*nv2d_all
 
     !=====================================================================
     ! (2) Send/Recv count and displacement (per element; multiplied by nsize)
@@ -549,10 +549,10 @@ CONTAINS
     ! (4) 2D variables (all variables in one MPI_ALLTOALLV)
     !=====================================================================
 
-    ALLOCATE(bufs(nij1max,nv2d,ntask_blk))
+    ALLOCATE(bufs(nij1max,nv2d_all,ntask_blk))
     bufs(:,:,:)=0.e0 !Padding (nij1 < nij1max)
     IF(lowner)THEN
-       ALLOCATE(bufr(nij1max,nv2d,nprocs))
+       ALLOCATE(bufr(nij1max,nv2d_all,nprocs))
     ELSE
        ALLOCATE(bufr(1,1,1))
     END IF
@@ -561,7 +561,7 @@ CONTAINS
 
        itask = itask_offset+itask_blk
 
-       DO ivd=1,nv2d
+       DO ivd=1,nv2d_all
           IF(itask <= nmem)THEN
              bufs(1:nij1,ivd,itask_blk) = REAL(v2da(:,itask,ivd),r_sngl)
           ELSE IF(itask == nmem+1)THEN
@@ -582,7 +582,7 @@ CONTAINS
          &             MPI_COMM_WORLD,ierr)
 
     IF(lowner)THEN
-       DO ivd=1,nv2d
+       DO ivd=1,nv2d_all
           CALL buf_to_grd(bufr(:,ivd,:),v2dg(:,:,ivd))
        END DO
     END IF

@@ -41,7 +41,7 @@ CONTAINS
     REAL(r_size),ALLOCATABLE :: dist_l(:) !Horizontal distance of local obs.           [1:nobsl]
 
     REAL(r_size) fcst3dm(nv3d),fcst2dm(nv2d_all)       !Forecast ensemble mean
-    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d)_all       !Forecast ensemble spread
+    REAL(r_size) fcst3ds(nv3d),fcst2ds(nv2d_all)       !Forecast ensemble spread
     REAL(r_size) dxf3d(nmem,nv3d),dxf2d(nmem,nv2d_all) !Forecast ensemble perturbation
 
     REAL(r_size) anal3dm(nv3d),anal2dm(nv2d_all)       !Analysis ensemble mean
@@ -150,8 +150,7 @@ CONTAINS
           IF(0.d0 < ALPHA_RTPS_PARAM)THEN
              !CALL RTPS(nmem,nv3d,fcst3ds,anal3dm,anal3ds,dxa3d,ens3d(i,k,:,:))
              IF(k == k_sfc)THEN                                                                              
-                CALL
-                RTPS_PARAM(nmem,np2d,fcst2ds(nv2d+1:nv2d_all),anal2dm(nv2d+1:nv2d_all),anal2ds(nv2d+1:nv2d_all),dxa2d(:,nv2d+1:nv2d_all),ens2d(i,:,nv2d+1:nv2d_all),ALPHA_RTPS_PARAM) 
+                CALL RTPS_PARAM(nmem,np2d,fcst2ds(nv2d+1:nv2d_all),anal2dm(nv2d+1:nv2d_all),anal2ds(nv2d+1:nv2d_all),dxa2d(:,nv2d+1:nv2d_all),ens2d(i,:,nv2d+1:nv2d_all),ALPHA_RTPS_PARAM) 
              END IF
           END IF
 

@@ -524,10 +524,10 @@ CONTAINS
        var2df(iv2d_ubar)="uab"
        var2df(iv2d_vbar)="vab"
        if(np2d>0)then
-                var2df(nv2d + ip2d_alp2) = "alp2_b"
-                var2df(nv2d + ip2d_horcon) = "horcon_b"
-                var2df(nv2d + ip2d_tprni) = "tprni_b"
-                var2df(nv2d + ip2d_umol) = "umol_b"
+                var2df(nv2d + ip2d_alp2) = "alp2"
+                var2df(nv2d + ip2d_horcon) = "horcon"
+                var2df(nv2d + ip2d_tprni) = "tprni"
+                var2df(nv2d + ip2d_umol) = "umol"
         end if
        var3df(iv3d_u)="ub"
        var3df(iv3d_v)="vb"
@@ -557,10 +557,10 @@ CONTAINS
        var2da(iv2d_ubar)="ua_anal"
        var2da(iv2d_vbar)="va_anal"
        if(np2d>0)then
-                var2df(nv2d + ip2d_alp2) = "alp2_anal"
-                var2df(nv2d + ip2d_horcon) = "horcon_anal"
-                var2df(nv2d + ip2d_tprni) = "tprni_anal"
-                var2df(nv2d + ip2d_umol) = "umol_anal"
+                var2da(nv2d + ip2d_alp2) = "alp2_anal"
+                var2da(nv2d + ip2d_horcon) = "horcon_anal"
+                var2da(nv2d + ip2d_tprni) = "tprni_anal"
+                var2da(nv2d + ip2d_umol) = "umol_anal"
         end if
        var3da(iv3d_u)="u_anal"
        var3da(iv3d_v)="v_anal"
@@ -596,7 +596,7 @@ CONTAINS
     CHARACTER(12),INTENT(IN) :: filename
 
     !---OUT
-    REAL(r_size),INTENT(OUT) :: v2d(nlon,nlat,nv2d)
+    REAL(r_size),INTENT(OUT) :: v2d(nlon,nlat,nv2d_all)
 
     status=access(filename," ")
     IF(status /= 0)THEN
@@ -692,7 +692,7 @@ CONTAINS
     integer ierr
 
     !--IN
-    REAL(r_sngl),INTENT(IN) :: v2d(nlon,nlat,nv2d)
+    REAL(r_sngl),INTENT(IN) :: v2d(nlon,nlat,nv2d_all)
     REAL(r_sngl),INTENT(IN) :: v3d(nlon,nlat,nlev,nv3d)
 
     CHARACTER(12),INTENT(IN) :: filename
@@ -762,10 +762,10 @@ CONTAINS
     INTEGER,INTENT(IN) :: islot
 
     !---INOUT
-    REAL(r_size),INTENT(INOUT) :: fcst3d(nij1,nlev,nmem,nv3d),fcst2d(nij1,nmem,nv2d)
+    REAL(r_size),INTENT(INOUT) :: fcst3d(nij1,nlev,nmem,nv3d),fcst2d(nij1,nmem,nv2d_all)
 
     !---ALLOCATE
-    ALLOCATE(v2dg(nlon,nlat,nv2d))
+    ALLOCATE(v2dg(nlon,nlat,nv2d_all))
     ALLOCATE(v3dg(nlon,nlat,nlev,nv3d))
     ALLOCATE(req_send(nv3d))
     ALLOCATE(req_recv(nv3d))
