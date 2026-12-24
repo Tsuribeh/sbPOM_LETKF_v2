@@ -1,131 +1,135 @@
+!-------------------------------------------------------------------------
+! Parameter Setting |
+!-------------------------------------------------------------------------
+!
+! 06/04/2026 Shun OHISHI updated 
+!
+!-------------------------------------------------------------------------
+
 MODULE common_setting
 
   IMPLICIT NONE
-  PUBLIC
 
-  !===================================================================
+  !=======================================================================
   ! Parameters |
-  !===================================================================
+  !=======================================================================
   
   !-----------------------------------------------------------------------
   ! Variable size definitions
   !-----------------------------------------------------------------------
-  INTEGER,PARAMETER :: r_size=kind(0.0e0)
-  INTEGER,PARAMETER :: r_dble=kind(0.0d0)
-  INTEGER,PARAMETER :: r_sngl=kind(0.0e0)
+  INTEGER,PARAMETER :: r_size = kind(0.0e0)
+  INTEGER,PARAMETER :: r_dble = kind(0.0d0)
+  INTEGER,PARAMETER :: r_sngl = kind(0.0e0)
 
   !-----------------------------------------------------------------------
   ! Constant parameters
   !-----------------------------------------------------------------------
-  REAL(r_size),PARAMETER :: pi=4.d0*atan(1.d0)
-  REAL(r_size),PARAMETER :: re=6371.3d3
-  REAL(r_size),PARAMETER :: r_omega=7.292d-5
-  REAL(r_size),PARAMETER :: undef=999.0d0
+  REAL(r_dble),PARAMETER :: pi = REAL( 4.d0*atan(1.d0), r_dble)
+  REAL(r_dble),PARAMETER :: re = REAL( 6371.3d3, r_dble)
+  REAL(r_size),PARAMETER :: undef = REAL(-999.0d0, r_size)
 
   !-----------------------------------------------------------------------
   ! General parameters
   !-----------------------------------------------------------------------
-  !INTEGER,PARAMETER :: nbv=10    !Ensemble size
-  INTEGER,PARAMETER :: nbv=128   !Ensemble size
-  INTEGER,PARAMETER :: nlon=1442 !longitude
-  INTEGER,PARAMETER :: nlat=562  !latitude
-  INTEGER,PARAMETER :: nlev=75   !depth
-  INTEGER,PARAMETER :: nv3d=4    !u,v,t,s
-  INTEGER,PARAMETER :: nv2d=3    !zeta,ubar,vbar
-  INTEGER,PARAMETER :: np2d=4    !perturbed parameter 2026.12 H.Tsuribe
-  INTEGER,PARAMETER :: nv2d_all=nv2d + np2d
-  INTEGER,PARAMETER :: iv3d_u=1
-  INTEGER,PARAMETER :: iv3d_v=2
-  INTEGER,PARAMETER :: iv3d_t=3
-  INTEGER,PARAMETER :: iv3d_s=4
-  INTEGER,PARAMETER :: iv2d_z=1
-  INTEGER,PARAMETER :: iv2d_ubar=2
-  INTEGER,PARAMETER :: iv2d_vbar=3
-  INTEGER,PARAMETER :: ip2d_alp2=1 !2026.12 H.Tsuribe
-  INTEGER,PARAMETER :: ip2d_horcon=2
-  INTEGER,PARAMETER :: ip2d_tprni=3
-  INTEGER,PARAMETER :: ip2d_umol=4 !2026.12 H.Tsuribe
-  INTEGER,PARAMETER :: nij0=nlon*nlat
-  INTEGER,PARAMETER :: nlevall=nlev*nv3d+nv2d
-  INTEGER,PARAMETER :: ngpv=nij0*nlevall
-  REAL(r_size),PARAMETER :: hnosea=0.d0
-  LOGICAL,PARAMETER :: lqglobal=.true.
+  !INTEGER,PARAMETER :: nmem = 10    !Ensemble size
+  INTEGER,PARAMETER :: nmem = 128   !Ensemble size
+  INTEGER,PARAMETER :: nlon = 1442  !longitude
+  INTEGER,PARAMETER :: nlat = 562   !latitude
+  INTEGER,PARAMETER :: nlev = 75    !depth
+  INTEGER,PARAMETER :: k_sfc=1      !surface layer
+  INTEGER,PARAMETER :: k_btm=nlev-1 !deepest valid layer (k=nlev: dummy)
+  INTEGER,PARAMETER :: nv3d = 4     !u,v,t,s
+  INTEGER,PARAMETER :: nv2d = 3     !zeta,ubar,vbar
+  INTEGER,PARAMETER :: iv3d_u = 1
+  INTEGER,PARAMETER :: iv3d_v = 2
+  INTEGER,PARAMETER :: iv3d_t = 3
+  INTEGER,PARAMETER :: iv3d_s = 4
+  INTEGER,PARAMETER :: iv2d_z = 1
+  INTEGER,PARAMETER :: iv2d_ubar = 2
+  INTEGER,PARAMETER :: iv2d_vbar = 3
+  INTEGER,PARAMETER :: igrid_type=1 !1: Uniform, 2: Non-uniform grid
+  REAL(r_size),PARAMETER :: land = REAL(0.d0,r_size)
+  LOGICAL,PARAMETER :: lqglobal = .true.
 
-  INTEGER,PARAMETER :: id_u_obs=2819
-  INTEGER,PARAMETER :: id_v_obs=2820
-  INTEGER,PARAMETER :: id_t_obs=3073
-  INTEGER,PARAMETER :: id_z_obs=2567
-  INTEGER,PARAMETER :: id_s_obs=3332
+  INTEGER,PARAMETER :: id_u_obs = 2819
+  INTEGER,PARAMETER :: id_v_obs = 2820
+  INTEGER,PARAMETER :: id_t_obs = 3073
+  INTEGER,PARAMETER :: id_z_obs = 2567
+  INTEGER,PARAMETER :: id_s_obs = 3332
 
-  INTEGER,PARAMETER :: nslots=1 ! number of time slots for 4D-LETKF
-  INTEGER,PARAMETER :: nbslot=1 ! basetime slot
+  INTEGER,PARAMETER :: nslots = 1 ! Number of time slots for 4D-LETKF
+  INTEGER,PARAMETER :: nbslot = 1 ! Baseline timeslot
 
-  INTEGER,PARAMETER :: iswitch_da=1 !1: LETKF, 2: LPF, 3: LPFGM
+  INTEGER,PARAMETER :: iswitch_da = 1 !1: LETKF, 2: LPF, 3: LPFGM
 
   !--------------------------------------------------------------------
   ! Covariance inflation
   !--------------------------------------------------------------------
   !Multiplicative inflation
-  REAL(r_size),PARAMETER :: cov_infl_mul=1.00d0
+  REAL(r_size),PARAMETER :: cov_infl_mul = REAL( 1.00d0, r_size)
 
   !RTPP/RTPS
-  REAL(r_size),PARAMETER :: ALPHA_RTPP=0.9d0
-  REAL(r_size),PARAMETER :: ALPHA_RTPS=0.0d0
-  REAL(r_size),PARAMETER :: ALPHA_RTPS_PARAM=1.0d0 !for perturbed parameters. 2026.12 H. Tsuribe
+  REAL(r_size),PARAMETER :: ALPHA_RTPP = REAL( 0.9d0, r_size)
+  REAL(r_size),PARAMETER :: ALPHA_RTPS = REAL( 0.0d0, r_size)
 
   !---LPF
   !Number of Resampling 
-  INTEGER,PARAMETER :: nmonte=100
+  INTEGER,PARAMETER :: nmonte = 1
+  
+  !Resampling method [SR:Systematic Resampling, MR: Multinomial Resampling]
+  CHARACTER(2),PARAMETER :: RM = "MR"
+  
+  !Diagonal Priority (Kotsuki et al. 2022)
+  LOGICAL,PARAMETER :: DP = .true.
 
-  !Resampling method [SR:Systematic Resampling, MR: Multinominal Resampling]
-  CHARACTER(2),PARAMETER :: RM="MR"
-  !Diagnoal Priority (Kotsuki et al. 2022)
-  LOGICAL,PARAMETER :: DP=.true.
+  !Resampling criteria:Resampling if meff < m_crit (>nmem: always, 0: never)
+  REAL(r_dble),PARAMETER :: m_crit=REAL(nmem+1,r_dble)
+  
+  !Local random number
+  !True : Different random number at each grid point
+  !False: Same random number at all grid points (spatially smooth resampling)
+  LOGICAL,PARAMETER :: LRAND=.false. 
   
   !---LPFGM
   !Multiplicative inflation
-  REAL(r_size),PARAMETER :: cov_infl_gm=1.00d0
+  REAL(r_size),PARAMETER :: cov_infl_gm = REAL( 1.00d0, r_size)
   
   !---------------------------------------------------------------------
   ! Covariance Localization
   !---------------------------------------------------------------------
-  REAL(r_size),PARAMETER :: sigma_obs=300.0d3  ! horizontal [m]
-  REAL(r_size),PARAMETER :: sigma_obsv=100.0d0 ! vertical [m] !*zero or minus --> no v localization
-  REAL(r_size),PARAMETER :: sigma_obst=1.0d0   ! Assimilation interval [day] * sigma_obst 
-
+  REAL(r_size),PARAMETER :: sigma_obs  = REAL( 300.0d3, r_size) ! horizontal localization scale [m]
+  REAL(r_size),PARAMETER :: sigma_obsv = REAL( 100.0d0, r_size) ! vertical                      [m] !*zero or minus --> no v localization
+  REAL(r_size),PARAMETER :: sigma_obst = REAL( 1.0d0, r_size)   ! temporal                      [slot] 
+  REAL(r_size),PARAMETER :: dist_zero  = REAL( 2.d0*SQRT(10.0d0/3.0d0), r_size) * sigma_obs  !Cutoff scale (horizontal)
+  REAL(r_size),PARAMETER :: dist_zerov = REAL( 2.d0*SQRT(10.0d0/3.0d0), r_size) * sigma_obsv !Cutoff scale (vertical)
+  
   !--------------------------------------------------------------------
   ! Adaptive Background & Observation Error Inflation (AOEI)
   !--------------------------------------------------------------------
-  LOGICAL,PARAMETER :: AOEI=.true.
+  LOGICAL,PARAMETER :: AOEI = .true.
   
-  !---------------------------------------------------------------------
-  ! Gross error Check using innovation (y-Hx)
-  !---------------------------------------------------------------------
-  LOGICAL,PARAMETER :: LGE_IO=.false.
-  REAL(r_size),PARAMETER :: hqc_min=-1.d0,hqc_max=1.d0     !SSH
-  REAL(r_size),PARAMETER :: sstqc_min=-5.d0,sstqc_max=5.d0 !SST
-  REAL(r_size),PARAMETER :: tqc_min=-5.d0,tqc_max=5.d0     !Temperature
-  REAL(r_size),PARAMETER :: sssqc_min=-1.d0,sssqc_max=1.d0 !SSS
-  REAL(r_size),PARAMETER :: sqc_min=-2.d0,sqc_max=2.d0     !Salinity
-  REAL(r_size),PARAMETER :: ssuqc_min=-1.d0,ssuqc_max=1.d0 !SSU
-  REAL(r_size),PARAMETER :: uqc_min=-2.d0,uqc_max=2.d0     !Zonal velocity
-  REAL(r_size),PARAMETER :: ssvqc_min=-1.d0,ssvqc_max=1.d0 !SSV
-  REAL(r_size),PARAMETER :: vqc_min=-2.d0,vqc_max=2.d0     !Meridional velocity
-
   !--------------------------------------------------------------------
-  ! Parallel NetCDF
+  ! MPI
   !--------------------------------------------------------------------
-  LOGICAL,PARAMETER :: pnetcdf=.false.
-  !LOGICAL,PARAMETER :: pnetcdf=.true. !*** Under construction
-  
+  INTEGER,PARAMETER :: root=0
+    
   !--------------------------------------------------------------------
   ! Round off for analysis
   !--------------------------------------------------------------------
   !Lower & Upper limit for Analysis T/S
-  LOGICAL,PARAMETER :: ROFF=.true.
-  REAL(r_size),PARAMETER :: tmin=-1.8d0,tmax=50.d0 
-  REAL(r_size),PARAMETER :: smin=25.d0,smax=50.d0
+  LOGICAL,PARAMETER :: ROFF = .true.
+  REAL(r_size),PARAMETER :: tmin = REAL( -1.8d0, r_size), tmax = REAL( 50.d0, r_size) 
+  REAL(r_size),PARAMETER :: smin = REAL( 25.d0, r_size),  smax = REAL( 50.d0, r_size)
 
+  !--------------------------------------------------------------------
+  ! Output data in obs space
+  !--------------------------------------------------------------------  
+
+  CHARACTER(12),PARAMETER :: obs_assim_filename="obs_assim.nc" !Assimilated obs
+  CHARACTER(10),PARAMETER :: hx_filename="hxNNNNN.nc"
+  CHARACTER(9),PARAMETER :: hx_mean_filename="hxmean.nc"
+  CHARACTER(9),PARAMETER :: hx_sprd_filename="hxsprd.nc"
+    
   !===================================================================
   ! Variable |
   !===================================================================
@@ -135,28 +139,50 @@ MODULE common_setting
   !-------------------------------------------------------------------
   INTEGER,SAVE :: nprocs
   INTEGER,SAVE :: myrank
-  INTEGER,SAVE :: file_unit
+  INTEGER,SAVE :: root_out
+  INTEGER,SAVE :: MPI_R_SIZE
 
+  !-------------------------------------------------------------------
+  ! MPI shared memory (one copy of hdxfT per node)
+  !-------------------------------------------------------------------
+  INTEGER,SAVE :: comm_node    !Communicator within a node
+  INTEGER,SAVE :: comm_leader  !Communicator of node leaders (MPI_COMM_NULL for others)
+  INTEGER,SAVE :: node_rank    !Rank within a node
+  INTEGER,SAVE :: win_hdxfT    !MPI window for hdxfT
+  
   !-------------------------------------------------------------------
   ! FILE TYPE |
   !-------------------------------------------------------------------
 
-  INTEGER,SAVE :: file_type                          !1: restart/intermittent, 2: iau/IAU
-  CHARACTER(10),SAVE :: var2df(nv2d_all),var2da(nv2d_all)    !2D-variable name
-  !CHARACTER(10),SAVE :: param2df(np2d),param2da(np2d)!2D-parameter name 2026.12 H.Tsuribe
-  CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)    !3D-variable name
+  INTEGER,SAVE :: file_type                         !1: restart/intermittent, 2: iau/IAU
+  CHARACTER(10),SAVE :: var2df(nv2d),var2da(nv2d)   !2D-variable name
+  CHARACTER(10),SAVE :: var3df(nv3d),var3da(nv3d)   !3D-variable name
   
   !-------------------------------------------------------------------
   ! Grid (Global)|
   !-------------------------------------------------------------------
-  REAL(r_size),SAVE :: lon(nlon,nlat)
-  REAL(r_size),SAVE :: lat(nlon,nlat)
-  REAL(r_size),SAVE :: dlon(nlon,nlat)
-  REAL(r_size),SAVE :: dlat(nlon,nlat)
-  REAL(r_size),SAVE :: fsm(nlon,nlat)
-  REAL(r_size),SAVE :: phi0(nlon,nlat)       !Bottom Depth [m] (positive)
+  REAL(r_size),SAVE :: lont(nlon,nlat)   !longitude at t point [degree]
+  REAL(r_size),SAVE :: lonu(nlon,nlat)   !longitude at u point [degree]
+  REAL(r_size),SAVE :: lonv(nlon,nlat)   !longitude at v point [degree]
+
+  REAL(r_size),SAVE :: latt(nlon,nlat)   !latitude at t point  [degree]
+  REAL(r_size),SAVE :: latu(nlon,nlat)   !latitude at u point  [degree]
+  REAL(r_size),SAVE :: latv(nlon,nlat)   !latitude at v point  [degree]
+
+  REAL(r_size),SAVE :: dlont(nlon,nlat)  !Longitude grid interval [m]
+  REAL(r_size),SAVE :: dlonu(nlon,nlat)  !Longitude grid interval [m]
+  REAL(r_size),SAVE :: dlonv(nlon,nlat)  !Longitude grid interval [m]
+
+  REAL(r_size),SAVE :: dlatt(nlon,nlat)  !Latitude grid interval [m]
+  REAL(r_size),SAVE :: dlatu(nlon,nlat)  !Latitude grid interval [m]
+  REAL(r_size),SAVE :: dlatv(nlon,nlat)  !Latitude grid interval [m]
+
+  REAL(r_size),SAVE :: maskt(nlon,nlat)  !mask at t point
+  REAL(r_size),SAVE :: masku(nlon,nlat)  !mask at u point
+  REAL(r_size),SAVE :: maskv(nlon,nlat)  !mask at v point
+
+  REAL(r_size),SAVE :: tpg(nlon,nlat)        !Topography [m] (positive)
   REAL(r_size),SAVE :: depth(nlon,nlat,nlev) !Depth [m] (negative)
-  CHARACTER(4),SAVE :: element(nv3d+nv2d)
 
   !-------------------------------------------------------------------
   ! Grid (Local) |
@@ -165,37 +191,64 @@ MODULE common_setting
   INTEGER,SAVE :: nij1                    !Grid size for each processor 
   INTEGER,SAVE :: nij1max                 !Maximum grid size for each processor
   INTEGER,ALLOCATABLE,SAVE :: nij1node(:) !To save grid size for each processor (1:nproc)
-  
-  REAL(r_size),ALLOCATABLE,SAVE :: phi1(:) 
-  REAL(r_size),ALLOCATABLE,SAVE :: lon1(:),lat1(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: dlon1(:),dlat1(:)
+
   REAL(r_size),ALLOCATABLE,SAVE :: ri1(:),rj1(:)
+  
+  REAL(r_size),ALLOCATABLE,SAVE :: lont1(:),latt1(:)
+  REAL(r_size),ALLOCATABLE,SAVE :: lonu1(:),latu1(:)
+  REAL(r_size),ALLOCATABLE,SAVE :: lonv1(:),latv1(:)
+
+  REAL(r_size),ALLOCATABLE,SAVE :: dlont1(:),dlatt1(:)
+  REAL(r_size),ALLOCATABLE,SAVE :: dlonu1(:),dlatu1(:)
+  REAL(r_size),ALLOCATABLE,SAVE :: dlonv1(:),dlatv1(:)
+
+
+  REAL(r_size),ALLOCATABLE,SAVE :: maskt1(:) 
+  REAL(r_size),ALLOCATABLE,SAVE :: masku1(:) 
+  REAL(r_size),ALLOCATABLE,SAVE :: maskv1(:) 
+  
+  REAL(r_size),ALLOCATABLE,SAVE :: tpg1(:) 
+
   REAL(r_size),ALLOCATABLE,SAVE :: depth1(:,:)
 
   !-------------------------------------------------------------------
   ! Observation |
   !-------------------------------------------------------------------
   
-  INTEGER,SAVE :: nobs
-  INTEGER,SAVE :: nobsgrd(nlon,nlat)
+  INTEGER,SAVE :: nobs               !Obs size
+  INTEGER,SAVE :: nobsgrd(nlon,nlat) !Cumulative obs size up to a grid (ilon,ilat) 
 
-  INTEGER,ALLOCATABLE,SAVE :: obsidx(:)
-  INTEGER,ALLOCATABLE,SAVE :: obsidy(:)
-  INTEGER,ALLOCATABLE,SAVE :: obselm(:)
-  INTEGER,ALLOCATABLE,SAVE :: obsins(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: obslon(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: obslat(:)
+  INTEGER,ALLOCATABLE,SAVE :: obsidt(:) !Time id (islot)
+  INTEGER,ALLOCATABLE,SAVE :: obsidxt(:),obsidyt(:) !Longitude and latitude id at t point
+  INTEGER,ALLOCATABLE,SAVE :: obsidxu(:),obsidyu(:) !Longitude and latitude id at u point
+  INTEGER,ALLOCATABLE,SAVE :: obsidxv(:),obsidyv(:) !Longitude and latitude id at v point
+  INTEGER,ALLOCATABLE,SAVE :: obselm(:) !Element
+  INTEGER,ALLOCATABLE,SAVE :: obsins(:) !Instrument
+  INTEGER,ALLOCATABLE,SAVE :: obsqc(:)  !QC flag (1:OK, 0:NG)
+  REAL(r_size),ALLOCATABLE,SAVE :: obslon(:) !Longitude
+  REAL(r_size),ALLOCATABLE,SAVE :: obslat(:) !Latitude
   REAL(r_size),ALLOCATABLE,SAVE :: obslev(:) !Depth [m]: Negative
-  REAL(r_size),ALLOCATABLE,SAVE :: obsdat(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: obserr(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: obsdep(:)
-  REAL(r_size),ALLOCATABLE,SAVE :: obshdxf(:,:)
+  REAL(r_size),ALLOCATABLE,SAVE :: obsdat(:) !Data
+  REAL(r_size),ALLOCATABLE,SAVE :: obserr(:) !Error
 
+  !-------------------------------------------------------------------
+  ! State vector in obs space |
+  !-------------------------------------------------------------------
+
+  REAL(r_size),ALLOCATABLE,SAVE :: hxfmean(:) !Ensemble mean   of H(Xf)
+  REAL(r_size),ALLOCATABLE,SAVE :: hxamean(:) !Ensemble mean   of H(Xa)
+  REAL(r_size),ALLOCATABLE,SAVE :: hxfsprd(:) !Ensemble spread of H(Xf)
+  REAL(r_size),ALLOCATABLE,SAVE :: hxasprd(:) !Ensemble spread of H(Xa)
+  REAL(r_size),POINTER,CONTIGUOUS,SAVE :: hdxfT(:,:) => NULL() !dYf^T (shared within a node)
+  REAL(r_size),POINTER,CONTIGUOUS,SAVE :: hdxfT_flat(:) => NULL() !1-D view of hdxf^T (64-bit index)
+  REAL(r_size),ALLOCATABLE,SAVE :: hdxaT_flat(:) !dYa^T: dYa(iobs,imem) = hdxaT_flat(imem+(iobs-1)*nmem) (root_out only)
+  REAL(r_size),ALLOCATABLE,SAVE :: dob(:)     !Innovation: y-mean(H(Xf))
+  
   !-----------------------------------------------------------------
-  ! Cutoff scale |
+  ! Timer |
   !-----------------------------------------------------------------
   
-  REAL(r_size),SAVE :: dist_zero
-  REAL(r_size),SAVE :: dist_zerov
-
+  INTEGER(kind = 8),SAVE :: rtimerxx,rtimer00,rtimer,rate
+  REAL(r_dble),SAVE :: ctimer00,ctimer
+  
 END MODULE common_setting

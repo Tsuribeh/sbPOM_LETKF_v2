@@ -1,143 +1,126 @@
 PROGRAM letkf
-  
+
   !=======================================================================
   !
   ! [PURPOSE:] Main program
   !
   ! [HISTORY:]
-  !   01/16/2009 Takemasa Miyoshi  created
-  !   02/03/2009 Takemasa Miyoshi  modified for ROMS
-  !   01/26/2011 Yasumasa Miyazawa  modified for POM (check 'pom' or 'POM')
-  !   04/01/2024 Shun Ohishi        modified for sbPOM-LETKF v2
-  !   08/08/2025 Shun Ohishi        modified for LPFGM
+  !   2009/01/16 Takemasa Miyoshi  created
+  !   2009/02/03 Takemasa Miyoshi  modified for ROMS
+  !   2011/01/26 Yasumasa Miyazawa  modified for POM (check 'pom' or 'POM')
+  !   2024/04/01 Shun Ohishi        modified for sbPOM-LETKF v2
+  !   2025/08/08 Shun Ohishi        modified for LPFGM
+  !   2026/06/04 Shun Ohishi        updated
+  !   2026/10/21 Shun Ohishi        updated by using Claude
   !=======================================================================
-  
-  USE MPI
-  USE common_setting
-  USE common_mpi
-  USE common
-  USE common_io
-  USE common_pom
-  USE common_obs
-  USE common_da
 
+  USE common  
+  USE common_da
+  USE common_io
+  USE common_obs
+  USE common_mpi
+  USE common_pom
+  USE common_setting
+  USE MPI
   IMPLICIT NONE
 
-  INTEGER i,ierr
-  INTEGER rtimerxx,rtimer00,rtimer,rate
+  INTEGER ierr
 
-  REAL(r_dble) ctimer00,ctimer
-
-  REAL(r_size),ALLOCATABLE :: fcst3d(:,:,:,:),fcst2d(:,:,:)
-  REAL(r_size),ALLOCATABLE :: anal3d(:,:,:,:),anal2d(:,:,:)
-  
-  CHARACTER(10) :: stdoutf='NOUT-00000'
-  CHARACTER(4) :: fcstf='fc00'
+  REAL(r_size),ALLOCATABLE :: ens3d(:,:,:,:),ens2d(:,:,:)   !Ensemble Forecast => Ensemble analysis
+  REAL(r_size),ALLOCATABLE :: fcst3d_m(:,:,:),fcst2d_m(:,:) !Forecast ensemble mean
+  REAL(r_size),ALLOCATABLE :: fcst3d_s(:,:,:),fcst2d_s(:,:) !                  spread
 
   !-----------------------------------------------------------------------
   ! Initial settings
   !-----------------------------------------------------------------------
 
-  CALL SYSTEM_CLOCK(rtimerxx,rate,i)
-  CALL SYSTEM_CLOCK(rtimer00)
-  CALL CPU_TIME(ctimer00)
   CALL initialize_mpi
+  CALL TIMER_INIT
 
-  WRITE(stdoutf(6:10), '(I5.5)') myrank
- 
-  OPEN(newunit=file_unit,FILE=stdoutf,status="replace")  
+  IF(myrank == root)THEN
+     WRITE(6,'(A)') '============================================='
+     WRITE(6,'(A)') '  LOCAL ENSEMBLE TRANSFORM KALMAN FILTER     '
+     WRITE(6,'(A)') '                                             '
+     WRITE(6,'(A)') '   LL      EEEEEE  TTTTTT  KK  KK  FFFFFF    '
+     WRITE(6,'(A)') '   LL      EE        TT    KK KK   FF        '
+     WRITE(6,'(A)') '   LL      EEEEE     TT    KKK     FFFFF     '
+     WRITE(6,'(A)') '   LL      EE        TT    KK KK   FF        '
+     WRITE(6,'(A)') '   LLLLLL  EEEEEE    TT    KK  KK  FF        '
+     WRITE(6,'(A)') '                                             '
+     WRITE(6,'(A)') '             WITHOUT LOCAL PATCH             '
+     WRITE(6,'(A)') '                                             '
+     WRITE(6,'(A)') '          Coded by Takemasa Miyoshi          '
+     WRITE(6,'(A)') '  Based on Ott et al (2004) and Hunt (2005)  '
+     WRITE(6,'(A)') '  Tested by Miyoshi and Yamane (2006)        '
+     WRITE(6,'(A)') '  Developed by Ohishi et al. (2022a,b,2026)  '
+     WRITE(6,'(A)') '============================================='
+     WRITE(6,'(A)') '              LETKF PARAMETERS               '
+     WRITE(6,'(A)') ' ------------------------------------------- '
+     WRITE(6,'(A,I15)')  '   nmem       :',nmem
+     WRITE(6,'(A,I15)')  '   nslots     :',nslots
+     WRITE(6,'(A,I15)')  '   nbslot     :',nbslot
+     WRITE(6,'(A,I15)')  '   iswitch_da :',iswitch_da
+     WRITE(6,'(A,L15)')  '   AOEI       :',AOEI
+     WRITE(6,'(A,F15.2)')'   sigma_obs [km]  :',sigma_obs*1.d-3
+     WRITE(6,'(A,F15.2)')'   sigma_obsv [m]  :',sigma_obsv
+     WRITE(6,'(A,F15.2)')'   sigma_obst [day]:',sigma_obst
+     WRITE(6,'(A,F15.2)')'   MULT parameter:',cov_infl_mul
+     WRITE(6,'(A,F15.2)')'   RTPP parameter:',ALPHA_RTPP
+     WRITE(6,'(A,F15.2)')'   RTPS parameter:',ALPHA_RTPS
+     IF(iswitch_da == 2 .or. iswitch_da == 3)THEN
+        WRITE(6,'(A,I15)')  '   nmonte     :',nmonte
+        WRITE(6,'(A,A15)')  '   RM         :',RM
+        WRITE(6,'(A,L15)')  '   DP         :',DP
+        WRITE(6,'(A,L15)')  '   LRAND      :',LRAND
+        WRITE(6,'(A,F15.2)')'   m_crit     :',m_crit
+        WRITE(6,'(A,F15.2)')'   GM infl.   :',cov_infl_gm
+     END IF
+     WRITE(6,'(A)') '============================================='
+  END IF
 
-  WRITE(file_unit,'(A)') "===Initial settings=========================="
-  WRITE(file_unit,'(A,I5.5)') "STDOUT goes to "//trim(stdoutf)//" for MYRANK ", myrank
-  WRITE(file_unit,'(A,I5.5,2A)') 'MYRANK=',myrank,', STDOUTF=',stdoutf
+  IF(myrank == root &
+       & .and. (ALPHA_RTPP > REAL(0.d0,r_size) .and. ALPHA_RTPS > REAL(0.d0,r_size)))THEN
+     write(6,'(A)') "***Error: Positive both RTPP and RTPS parameters"
+     CALL MPI_Abort(MPI_COMM_WORLD,1,ierr)
+  END IF
 
-  WRITE(file_unit,'(A)') '============================================='
-  WRITE(file_unit,'(A)') '  LOCAL ENSEMBLE TRANSFORM KALMAN FILTER     '
-  WRITE(file_unit,'(A)') '                                             '
-  WRITE(file_unit,'(A)') '   LL      EEEEEE  TTTTTT  KK  KK  FFFFFF    '
-  WRITE(file_unit,'(A)') '   LL      EE        TT    KK KK   FF        '
-  WRITE(file_unit,'(A)') '   LL      EEEEE     TT    KKK     FFFFF     '
-  WRITE(file_unit,'(A)') '   LL      EE        TT    KK KK   FF        '
-  WRITE(file_unit,'(A)') '   LLLLLL  EEEEEE    TT    KK  KK  FF        '
-  WRITE(file_unit,'(A)') '                                             '
-  WRITE(file_unit,'(A)') '             WITHOUT LOCAL PATCH             '
-  WRITE(file_unit,'(A)') '                                             '
-  WRITE(file_unit,'(A)') '          Coded by Takemasa Miyoshi          '
-  WRITE(file_unit,'(A)') '  Based on Ott et al (2004) and Hunt (2005)  '
-  WRITE(file_unit,'(A)') '  Tested by Miyoshi and Yamane (2006)        '
-  WRITE(file_unit,'(A)') '============================================='
-  WRITE(file_unit,'(A)') '              LETKF PARAMETERS               '
-  WRITE(file_unit,'(A)') ' ------------------------------------------- '
-  WRITE(file_unit,'(A,I15)')  '   nbv        :',nbv
-  WRITE(file_unit,'(A,I15)')  '   nslots     :',nslots
-  WRITE(file_unit,'(A,I15)')  '   nbslot     :',nbslot
-  WRITE(file_unit,'(A,F15.2)')'   sigma_obs [km]  :',sigma_obs*1.d-3
-  WRITE(file_unit,'(A,F15.2)')'   sigma_obsv [m]  :',sigma_obsv
-  WRITE(file_unit,'(A,F15.2)')'   sigma_obst [day]:',sigma_obst
-  WRITE(file_unit,'(A,F15.2)')'   MULT INF parameter:',cov_infl_mul
-  WRITE(file_unit,'(A,F15.2)')'   RTPP parameter:',ALPHA_RTPP
-  WRITE(file_unit,'(A,F15.2)')'   RTPS parameter:',ALPHA_RTPS  
-  WRITE(file_unit,'(A)') '============================================='
-  
   CALL set_common_pom
   CALL set_common_mpi_pom
-  
-  ALLOCATE(fcst3d(nij1,nlev,nbv,nv3d),fcst2d(nij1,nbv,nv2d))
-  ALLOCATE(anal3d(nij1,nlev,nbv,nv3d),anal2d(nij1,nbv,nv2d))
 
-  CALL SYSTEM_CLOCK(rtimer)  
-  CALL CPU_TIME(ctimer)
-  IF(myrank == 0)THEN
-     WRITE(6,'(A)')       "=== TIMER: INITIAL ====================="
-     WRITE(6,'(A,F10.2)') " TOTAL CPUTIME [s]:",ctimer
-     WRITE(6,'(A,F10.2)') " SECTION CPUTIME [s]:",ctimer-ctimer00
-     WRITE(6,'(A,F10.2)') " TOTAL REALTIME [s]:",dble(rtimer-rtimerxx)/dble(rate)
-     WRITE(6,'(A,F10.2)') " SECTION REALTIME [s]:",dble(rtimer-rtimer00)/dble(rate)
-     WRITE(6,'(A)')       "========================================"
-  END IF
-  rtimer00=rtimer
-  ctimer00=ctimer
-  
+  ALLOCATE(ens3d(nij1,nlev,nmem,nv3d),ens2d(nij1,nmem,nv2d))
+
+  CALL TIMER("INITIAL SETTING")
+
   !-----------------------------------------------------------------------
   ! Observations and Ensemble forecasts in obs. space
   !-----------------------------------------------------------------------
 
-  WRITE(file_unit,'(A)') "===Obs. and Ensemble Forecast in obs. space=="
-  CALL set_obs(fcst3d,fcst2d)
-  
-  CALL SYSTEM_CLOCK(rtimer)
-  CALL CPU_TIME(ctimer)
-  IF(myrank == 0)THEN
-     WRITE(6,'(A)')       "=== TIMER: OBS and dYf ================="
-     WRITE(6,'(A,F10.2)') " TOTAL CPUTIME [s]:",ctimer
-     WRITE(6,'(A,F10.2)') " SECTION CPUTIME [s]:",ctimer-ctimer00
-     WRITE(6,'(A,F10.2)') " TOTAL REALTIME [s]:",dble(rtimer-rtimerxx)/dble(rate)
-     WRITE(6,'(A,F10.2)') " SECTION REALTIME [s]:",dble(rtimer-rtimer00)/dble(rate)
-     WRITE(6,'(A)')       "========================================"
-  END IF
-  rtimer00=rtimer
-  ctimer00=ctimer
-  
+  CALL set_obs(ens3d,ens2d) !forecast
+
+  CALL TIMER("READ OBS and dYf")
+
+  !-----------------------------------------------------------------------
+  ! Forecast ensemble mean and spread
+  !-----------------------------------------------------------------------
+
+  ALLOCATE(fcst3d_m(nij1,nlev,nv3d),fcst2d_m(nij1,nv2d))
+  ALLOCATE(fcst3d_s(nij1,nlev,nv3d),fcst2d_s(nij1,nv2d))
+
+  call ensemble_mesp(ens3d,ens2d,fcst3d_m,fcst3d_s,fcst2d_m,fcst2d_s)
+
+  CALL TIMER("Forecast ensemble mean and spread")
+
   !-----------------------------------------------------------------------
   ! Analysis
   !-----------------------------------------------------------------------
-  
-  WRITE(file_unit,'(A)') "====================Analysis=================="
-  CALL das_main(fcst3d,fcst2d,anal3d,anal2d)
-     
-  CALL SYSTEM_CLOCK(rtimer)
-  CALL CPU_TIME(ctimer)
-  IF(myrank == 0)THEN
-     WRITE(6,'(A)')       "=== TIMER: Analysis ===================="
-     WRITE(6,'(A,F10.2)') " TOTAL CPUTIME [s]:",ctimer
-     WRITE(6,'(A,F10.2)') " SECTION CPUTIME [s]:",ctimer-ctimer00
-     WRITE(6,'(A,F10.2)') " TOTAL REALTIME [s]:",dble(rtimer-rtimerxx)/dble(rate)
-     WRITE(6,'(A,F10.2)') " SECTION REALTIME [s]:",dble(rtimer-rtimer00)/dble(rate)
-     WRITE(6,'(A)')       "========================================"
-  END IF
-  rtimer00=rtimer
-  ctimer00=ctimer
-  
+
+  CALL da_main(ens3d,ens2d) !forecast -> analysis
+
+  !---Deallocate
+  CALL deallocate_shared_hdxfT !DEALLOCATE(hdxfT)  
+
+  CALL TIMER("ANALYSIS")
+
   !-----------------------------------------------------------------------
   ! Write data |
   !-------------
@@ -145,41 +128,22 @@ PROGRAM letkf
   ! - Analysis ensemble mean and spread
   ! - Ensemble analyses 
   !-----------------------------------------------------------------------
-  
-  WRITE(file_unit,'(A)') "=================Write DATA===================="
-  CALL write_ens_mpi(fcst3d,fcst2d,anal3d,anal2d)
 
-  CALL SYSTEM_CLOCK(rtimer)
-  CALL CPU_TIME(ctimer)
-  IF(myrank == 0)THEN
-     WRITE(6,'(A)')       "=== TIMER: Write DATA =================="
-     WRITE(6,'(A,F10.2)') " TOTAL CPUTIME [s]:",ctimer
-     WRITE(6,'(A,F10.2)') " SECTION CPUTIME [s]:",ctimer-ctimer00
-     WRITE(6,'(A,F10.2)') " TOTAL REALTIME [s]:",dble(rtimer-rtimerxx)/dble(rate)
-     WRITE(6,'(A,F10.2)') " SECTION REALTIME [s]:",dble(rtimer-rtimer00)/dble(rate)
-     WRITE(6,'(A)')       "========================================"
-  END IF
-  rtimer00=rtimer
-  ctimer00=ctimer
-    
+  CALL write_ens_mpi(ens3d,ens2d,fcst3d_m,fcst3d_s,fcst2d_m,fcst2d_s) !analysis
+
+  CALL TIMER("WRITE ANALYSIS")
+
   !-----------------------------------------------------------------------
   ! Finalize
   !-----------------------------------------------------------------------
 
-  CLOSE(file_unit)
-  DEALLOCATE(fcst3d,fcst2d)
-  DEALLOCATE(anal3d,anal2d)
+  DEALLOCATE(fcst3d_m,fcst2d_m)
+  DEALLOCATE(fcst3d_s,fcst2d_s)
+  DEALLOCATE(ens3d,ens2d)
 
-  IF(myrank == 0)THEN
-     CALL SYSTEM_CLOCK(rtimer)  
-     CALL CPU_TIME(ctimer)
-     WRITE(6,'(A)') "=== SUCCESS: Data Assimilation ===================="
-     WRITE(6,'(A,F10.2)') " TOTAL CPUTIME [s]:",ctimer
-     WRITE(6,'(A,F10.2)') " TOTAL REALTIME [s]:",dble(rtimer-rtimerxx)/dble(rate)
-     WRITE(6,'(A)') "==================================================="
-  END IF
-  
-  CALL MPI_BARRIER(MPI_COMM_WORLD,ierr)
-  CALL finalize_mpi
+  CALL TIMER_END
+
+  CALL MPI_BARRIER(MPI_COMM_WORLD,ierr)  
+  CALL MPI_FINALIZE(ierr)
 
 END PROGRAM letkf

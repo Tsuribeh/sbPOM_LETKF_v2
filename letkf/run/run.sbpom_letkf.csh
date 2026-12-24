@@ -1,11 +1,11 @@
-#!bin/csh
+#!/bin/csh
 #========================================================#
 # DATE |
 #========================================================#
 
-set sdate=(2000 1 1) #Spin-up start date
-set idate=(2003 10 2) #Assimilation start date
-set edate=(2004 12 31) #Assimilation end date
+set sdate=(2015 1 1) #Spin-up start date
+set idate=(2017 1 1) #Assimilation start date
+set edate=(2017 1 1) #Assimilation end date
 
 #========================================================#
 # Switch(1:execute, other: skip) |
@@ -20,22 +20,22 @@ set switch_fcst=1        #sbPOM forecast
 # GENERAL |
 #========================================================#
 
-set DIR=/vol0004/ra000007/data/tsuribe/sbPOM_LETKF_v2
+set DIR=/data/R/R2402/ohishi/TEST
 set PDIR=${DIR}/prep       #Pre-process DIR
 set LDIR=${DIR}/letkf      #LETKF DIR
 set CDIR=`pwd`             #Current DIR
 set WORKDIR=${LDIR}/work   #Work DIR
 set OUTPUT=${LDIR}/output  #Output DIR
 set INFO=${LDIR}/run/info  #LOG INFORMATION
-# set NMEM=10                #Ensembel member
-set NMEM=128               #Ensemble member
+#set NMEM=10                #Ensembel member
+set NMEM=128               #Ensembel member
 set NPROC=48               #Proceccor at 1 node
 set DT=1                   #Delta T [unit: day]
-set CT=3                   #Computation window day [unit: day]
-#set machine="jss3"
-set machine="fugaku"
+set CT=1                   #Computation window day [unit: day]
+set machine="jss3"
+#set machine="fugaku"
 #set elapse_time="00:10:00"
-set elapse_time="02:00:00"
+set elapse_time="01:00:00"
 
 #=========================================================#
 # OBSERVATION |
@@ -60,14 +60,14 @@ set MODELDATADIR=${PDIR}/in                #grid,tsclim,ic,lbc, tsdata DIR
 set ATMDIR=${PDIR}/in                      #ATM DIR
 set RIVDIR=${PDIR}/in                      #RIVER DIR
 set MODELOUTPUTDIR=${DIR}/pom90-ens/output #sbPOM output DIR
-set REGION=qglobal                            #Forecast filename
+set REGION=test                            #Forecast filename
 set PPROC=16                                #Number of Processor at 1 simulation
 set PNODE=4                                #Number of Node at 1 simulation
 set PEXE=pom.exe                           #EXE file
 set BUDGET=1                               #T and S budget term (1:on, 0:off)
-set TS_NUDGE=0.                            #SST nuding [day] (*0 --> not execute)
+set TS_NUDGE=0.                            #MLT nuding [day] (*0 --> not execute)
 set TI_NUDGE=0.                            #T nuding [day]
-set SS_NUDGE=30.                           #SSS nuding [day]
+set SS_NUDGE=30.                           #MLS nuding [day]
 set SI_NUDGE=0.                            #S nuding [day]
 
 #=======================================================#
@@ -194,7 +194,7 @@ if(${switch_prepare_ens} == 1)then
 endif
 
 #============================================#
-# Make mesp_ens.out |
+# Make mesp_ens_mpi.out |
 #============================================#
 
 rm -f mesp_ens_mpi.out
@@ -294,8 +294,8 @@ while(${IT} <= ${ET} - ${CT} + 1)
     if(${switch_fcst} == 1)then
 	echo "Post process: Ensemble mean/spread"
         csh submit_post.csh ${LDIR} ${OUTPUT} ${INFO} ${REGION} ${CT} ${yyyys} ${mms} ${dds} ${yyyy} ${mm} ${dd} \
-        ${NPROC} ${NMEM} ${BUDGET} 2 ${machine}
-        # 2: Remove restart and daily-mean data
+	${NPROC} ${NMEM} ${BUDGET} 1 ${machine}
+        # 1: Remove daily-mean data (restart is removed in submit_job_*.csh)
     endif
         
     rm -rf ${WORKDIR}/*
@@ -304,9 +304,9 @@ while(${IT} <= ${ET} - ${CT} + 1)
     #--- INFO -----------------------------------------------------------
     foreach ext(out err stats)
 	if(-s sbPOM_LETKF_${REGION}_${yyyymmdd}.${JOBID}.${ext})then #No empty
-	    (mv -f sbPOM_LETKF_${REGION}_${yyyymmdd}.${JOBID}.${ext} ${INFO}/sbPOM_LETKF_${REGION}_${yyyymmdd}.${ext} &)
+	    (mv -f sbPOM_LETKF_${REGION}_${yyyymmdd}.${JOBID}.${ext} ${INFO}/sbPOM_LETKF_${REGION}_${yyyymmdd}.${ext}) &
 	else
-	    (rm -f sbPOM_LETKF_${REGION}_${yyyymmdd}.${JOBID}.${ext} &)
+	    (rm -f sbPOM_LETKF_${REGION}_${yyyymmdd}.${JOBID}.${ext}) &
 	endif
     end
     #---------------------------------------------------------------------
@@ -315,7 +315,6 @@ while(${IT} <= ${ET} - ${CT} + 1)
 
 end #IT
 
-rm -f mesp_ens.out
 wait
 
 echo "======================================================================================="
