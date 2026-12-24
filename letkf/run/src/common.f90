@@ -756,11 +756,11 @@ CONTAINS
 
     !---IN
     REAL(r_size),INTENT(IN) :: v3d(nij1,nlev,nmem,nv3d)
-    REAL(r_size),INTENT(IN) :: v2d(nij1,nmem,nv2d)
+    REAL(r_size),INTENT(IN) :: v2d(nij1,nmem,nv2d_all)
 
     !---OUT
     REAL(r_size),INTENT(OUT) :: v3dm(nij1,nlev,nv3d),v3ds(nij1,nlev,nv3d)
-    REAL(r_size),INTENT(OUT) :: v2dm(nij1,nv2d),v2ds(nij1,nv2d)
+    REAL(r_size),INTENT(OUT) :: v2dm(nij1,nv2d_all),v2ds(nij1,nv2d_all)
 
     IF(nmem <= 1)THEN
        write(6,'(A,I0)') "***Error: Ensemble size ==> ",nmem
@@ -797,7 +797,7 @@ CONTAINS
 
     !---2D ensemble mean and spread
     !$OMP PARALLEL PRIVATE(ivd,imem,i)
-    DO ivd=1,nv2d
+    DO ivd=1,nv2d_all
 
        !Mean
        !$OMP DO SCHEDULE(STATIC)

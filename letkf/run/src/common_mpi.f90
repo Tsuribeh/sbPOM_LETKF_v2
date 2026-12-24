@@ -93,11 +93,11 @@ CONTAINS
     !---IN
     INTEGER,INTENT(IN) :: nrank
     REAL(r_size),INTENT(IN) :: v3dg(nlon,nlat,nlev,nv3d)
-    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d)
+    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d_all)
 
     !---OUT
     REAL(r_size),INTENT(OUT) :: v3d(nij1,nlev,nv3d)
-    REAL(r_size),INTENT(OUT) :: v2d(nij1,nv2d)
+    REAL(r_size),INTENT(OUT) :: v2d(nij1,nv2d_all)
 
     !*** Buffers are allocated for one 3D variable (nlev levels) and reused
     !*** for each variable to reduce memory (1/nv3d of the full buffer).
@@ -138,22 +138,22 @@ CONTAINS
 
     !---2D variables (bufs(:,1:nv2d,:) is packed as [nij1max*nv2d] per process)
     DEALLOCATE(bufs,bufr)
-    ALLOCATE(bufr(nij1max,nv2d))
+    ALLOCATE(bufr(nij1max,nv2d_all))
     IF(myrank == nrank)THEN
-       ALLOCATE(bufs(nij1max,nv2d,nprocs))
+       ALLOCATE(bufs(nij1max,nv2d_all,nprocs))
        bufs(:,:,:)=0.e0
-       DO ivd=1,nv2d
+       DO ivd=1,nv2d_all
           CALL grd_to_buf(v2dg(:,:,ivd),bufs(:,ivd,:))
        END DO
     ELSE
        ALLOCATE(bufs(1,1,1))
     END IF
 
-    n = nij1max * nv2d
+    n = nij1max * nv2d_all
     CALL MPI_SCATTER(bufs,n,MPI_REAL,&
          & bufr,n,MPI_REAL,nrank,MPI_COMM_WORLD,ierr)
 
-    DO ivd=1,nv2d
+    DO ivd=1,nv2d_all
        v2d(:,ivd) = REAL(bufr(1:nij1,ivd),r_size)
     END DO
 
@@ -379,21 +379,21 @@ CONTAINS
     !=====================================================================
 
     IF(lowner)THEN
-       ALLOCATE(bufs(nij1max,nv2d,nprocs))
-       DO ivd=1,nv2d
+       ALLOCATE(bufs(nij1max,nv2d_all,nprocs))
+       DO ivd=1,nv2d_all
           CALL grd_to_buf(v2dg(:,:,ivd),bufs(:,ivd,:))
        END DO
     ELSE
        ALLOCATE(bufs(1,1,1))
     END IF
-    ALLOCATE(bufr(nij1max,nv2d,nmem_blk))
+    ALLOCATE(bufr(nij1max,nv2d_all,nmem_blk))
 
     CALL MPI_ALLTOALLV(bufs,send_cnt1*nsize2d,send_dsp1*nsize2d,MPI_REAL, &
          &             bufr,recv_cnt1*nsize2d,recv_dsp1*nsize2d,MPI_REAL, &
          &             MPI_COMM_WORLD,ierr)
 
     DO imem_blk=1,nmem_blk
-       DO ivd=1,nv2d
+       DO ivd=1,nv2d_all
           v2d(:,imem_offset+imem_blk,ivd) = REAL(bufr(1:nij1,ivd,imem_blk),r_size)
        END DO
     END DO

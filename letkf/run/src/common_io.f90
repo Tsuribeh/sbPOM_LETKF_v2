@@ -966,7 +966,7 @@ CONTAINS
 
           CALL Trans_XtoY(nbslot,nobs, &
                & obselm,obsidt,obsidxt,obsidxu,obsidxv,obsidyt,obsidyu,obsidyv,obslon,obslat,obslev, &
-               & v3dg,v2dg,hxa_k)
+               & v3dg,v2dg(:,:,1:nv2d),hxa_k)
 
           IF(myrank == root_out)THEN
              !Own task: store directly (no self-send)
