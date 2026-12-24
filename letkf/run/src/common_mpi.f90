@@ -142,7 +142,7 @@ CONTAINS
     IF(myrank == nrank)THEN
        ALLOCATE(bufs(nij1max,nv2d,nprocs))
        bufs(:,:,:)=0.e0
-       DO ivd=1,nv2d_all
+       DO ivd=1,nv2d
           CALL grd_to_buf(v2dg(:,:,ivd),bufs(:,ivd,:))
        END DO
     ELSE
