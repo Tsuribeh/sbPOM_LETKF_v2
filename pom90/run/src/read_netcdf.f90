@@ -1281,11 +1281,11 @@ subroutine read_iau_netcdf
      call scatter2d(umol_anal,dble(glb2d))
   end if
 
-  !Apply analyzed parameters
-  alp2(:,:)   = alp2_anal(:,:)
-  horcon(:,:) = horcon_anal(:,:)
-  tprni(:,:)  = tprni_anal(:,:)
-  umol(:,:)   = umol_anal(:,:)
+  !update analyzed parameters (w/o IAU)
+  alp2(1:im,1:jm)   = alp2_anal(1:im,1:jm)
+  horcon(1:im,1:jm) = horcon_anal(1:im,1:jm)
+  tprni(1:im,1:jm)  = tprni_anal(1:im,1:jm)
+  umol(1:im,1:jm)   = umol_anal(1:im,1:jm)
   
 
   !3d
