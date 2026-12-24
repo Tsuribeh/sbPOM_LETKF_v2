@@ -523,6 +523,12 @@ CONTAINS
        var2df(iv2d_z)="elb"
        var2df(iv2d_ubar)="uab"
        var2df(iv2d_vbar)="vab"
+       if(np2d>0)then
+                var2df(nv2d + ip2d_alp2) = "alp2_b"
+                var2df(nv2d + ip2d_horcon) = "horcon_b"
+                var2df(nv2d + ip2d_tprni) = "tprni_b"
+                var2df(nv2d + ip2d_umol) = "umol_b"
+        end if
        var3df(iv3d_u)="ub"
        var3df(iv3d_v)="vb"
        var3df(iv3d_t)="tb"
@@ -536,6 +542,12 @@ CONTAINS
        var2df(iv2d_z)="el_fcst"
        var2df(iv2d_ubar)="ua_fcst"
        var2df(iv2d_vbar)="va_fcst"
+       if(np2d>0)then
+                var2df(nv2d + ip2d_alp2) = "alp2_fcst"
+                var2df(nv2d + ip2d_horcon) = "horcon_fcst"
+                var2df(nv2d + ip2d_tprni) = "tprni_fcst"
+                var2df(nv2d + ip2d_umol) = "umol_fcst"
+        end if
        var3df(iv3d_u)="u_fcst"
        var3df(iv3d_v)="v_fcst"
        var3df(iv3d_t)="t_fcst"
@@ -544,6 +556,12 @@ CONTAINS
        var2da(iv2d_z)="el_anal"
        var2da(iv2d_ubar)="ua_anal"
        var2da(iv2d_vbar)="va_anal"
+       if(np2d>0)then
+                var2df(nv2d + ip2d_alp2) = "alp2_anal"
+                var2df(nv2d + ip2d_horcon) = "horcon_anal"
+                var2df(nv2d + ip2d_tprni) = "tprni_anal"
+                var2df(nv2d + ip2d_umol) = "umol_anal"
+        end if
        var3da(iv3d_u)="u_anal"
        var3da(iv3d_v)="v_anal"
        var3da(iv3d_t)="t_anal"
@@ -594,7 +612,7 @@ CONTAINS
 
     !---Read all 2D data
     ALLOCATE(tmp2d(nlon,nlat))
-    DO iv2d=1,nv2d
+    DO iv2d=1,nv2d_all
        call read_netcdf_var_sngl_2d(ncid,nlon,nlat,trim(var2df(iv2d)),tmp2d)
        v2d(:,:,iv2d)=REAL(tmp2d(:,:),r_size)
     END DO
@@ -694,7 +712,7 @@ CONTAINS
     call detect_varname(ncid)
 
     !---Write all 2D data
-    DO iv2d=1,nv2d
+    DO iv2d=1,nv2d_all
        call write_netcdf_var_sngl_2d(ncid,nlon,nlat,trim(var2da(iv2d)),v2d(:,:,iv2d))
     END DO
 
@@ -837,7 +855,7 @@ CONTAINS
              CALL get_member_dxT_flat(imem,hdxfT_flat,hxf_k)
              CALL Trans_XtoY(islot,nobs, &
                   & obselm,obsidt,obsidxt,obsidxu,obsidxv,obsidyt,obsidyu,obsidyv,obslon,obslat,obslev, &
-                  & v3dg,v2dg,hxf_k)
+                  & v3dg,v2dg(:,:,1:nv2d),hxf_k)
              CALL put_member_dxT_flat(imem,hdxfT_flat,hxf_k)
 
              !Write individual forecast in obs space
@@ -902,9 +920,9 @@ CONTAINS
     CHARACTER(10) hxfile !Individual file in obs. space (hxNNNNN.nc)
 
     !---IN    
-    REAL(r_size),INTENT(IN) :: v3da(nij1,nlev,nmem,nv3d),v2da(nij1,nmem,nv2d) !Analysis ensemble (local)
-    REAL(r_size),INTENT(IN) :: v3df_m(nij1,nlev,nv3d),v2df_m(nij1,nv2d) !Forecast ensemble mean(local)
-    REAL(r_size),INTENT(IN) :: v3df_s(nij1,nlev,nv3d),v2df_s(nij1,nv2d) !Forecast ensemble spread(local)
+    REAL(r_size),INTENT(IN) :: v3da(nij1,nlev,nmem,nv3d),v2da(nij1,nmem,nv2d_all) !Analysis ensemble (local)
+    REAL(r_size),INTENT(IN) :: v3df_m(nij1,nlev,nv3d),v2df_m(nij1,nv2d_all) !Forecast ensemble mean(local)
+    REAL(r_size),INTENT(IN) :: v3df_s(nij1,nlev,nv3d),v2df_s(nij1,nv2d_all) !Forecast ensemble spread(local)
 
     !---H(Xa)^T on root_out: dYa(iobs,imem) = hdxaT_flat(imem+(iobs-1)*nmem)
     IF(myrank == root_out)THEN
@@ -913,9 +931,9 @@ CONTAINS
     END IF
 
     !---Initialization
-    ALLOCATE(v3da_m(nij1,nlev,nv3d),v2da_m(nij1,nv2d))
-    ALLOCATE(v3da_s(nij1,nlev,nv3d),v2da_s(nij1,nv2d))
-    ALLOCATE(v3dg(nlon,nlat,nlev,nv3d),v2dg(nlon,nlat,nv2d))
+    ALLOCATE(v3da_m(nij1,nlev,nv3d),v2da_m(nij1,nv2d_all))
+    ALLOCATE(v3da_s(nij1,nlev,nv3d),v2da_s(nij1,nv2d_all))
+    ALLOCATE(v3dg(nlon,nlat,nlev,nv3d),v2dg(nlon,nlat,nv2d_all))
     ALLOCATE(hxa_k(nobs))
     hxa_k(:)=REAL(0.d0,r_size)
     obsidt(:)=nbslot

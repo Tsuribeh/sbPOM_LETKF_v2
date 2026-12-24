@@ -95,7 +95,7 @@ PROGRAM letkf
   ! Observations and Ensemble forecasts in obs. space
   !-----------------------------------------------------------------------
 
-  CALL set_obs(ens3d,ens2d(:,:,1:nv2d)) !forecast
+  CALL set_obs(ens3d,ens2d) !forecast
 
   CALL TIMER("READ OBS and dYf")
 
