@@ -93,11 +93,11 @@ CONTAINS
     !---IN
     INTEGER,INTENT(IN) :: nrank
     REAL(r_size),INTENT(IN) :: v3dg(nlon,nlat,nlev,nv3d)
-    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d_all)
+    REAL(r_size),INTENT(IN) :: v2dg(nlon,nlat,nv2d)
 
     !---OUT
     REAL(r_size),INTENT(OUT) :: v3d(nij1,nlev,nv3d)
-    REAL(r_size),INTENT(OUT) :: v2d(nij1,nv2d_all)
+    REAL(r_size),INTENT(OUT) :: v2d(nij1,nv2d)
 
     !*** Buffers are allocated for one 3D variable (nlev levels) and reused
     !*** for each variable to reduce memory (1/nv3d of the full buffer).
@@ -138,9 +138,9 @@ CONTAINS
 
     !---2D variables (bufs(:,1:nv2d,:) is packed as [nij1max*nv2d] per process)
     DEALLOCATE(bufs,bufr)
-    ALLOCATE(bufr(nij1max,nv2d_all))
+    ALLOCATE(bufr(nij1max,nv2d))
     IF(myrank == nrank)THEN
-       ALLOCATE(bufs(nij1max,nv2d_all,nprocs))
+       ALLOCATE(bufs(nij1max,nv2d,nprocs))
        bufs(:,:,:)=0.e0
        DO ivd=1,nv2d_all
           CALL grd_to_buf(v2dg(:,:,ivd),bufs(:,ivd,:))
@@ -149,11 +149,11 @@ CONTAINS
        ALLOCATE(bufs(1,1,1))
     END IF
 
-    n = nij1max * nv2d_all
+    n = nij1max * nv2d
     CALL MPI_SCATTER(bufs,n,MPI_REAL,&
          & bufr,n,MPI_REAL,nrank,MPI_COMM_WORLD,ierr)
 
-    DO ivd=1,nv2d_all
+    DO ivd=1,nv2d
        v2d(:,ivd) = REAL(bufr(1:nij1,ivd),r_size)
     END DO
 
